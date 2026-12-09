@@ -1,25 +1,26 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, Palette } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { tools } from "@/modules/tools";
 
-export const metadata: Metadata = { title: "Editor de artes" };
+export const metadata: Metadata = { title: tools.editor.title };
 
 export default async function EditorPage() {
   await requireUser();
-  const { title, description, status } = tools.editor;
+  const { title, href } = tools.editor;
 
   return (
     <section className="editor-page">
-      <Link href="/painel" className="back-link"><ArrowLeft size={16} /> Voltar à visão geral</Link>
+      <Link href="/painel" className="back-link"><ArrowLeft size={16} /> Voltar ao painel</Link>
       <h1>{title}</h1>
-      <p>{description}</p>
-      <div className="editor-placeholder">
-        <span className="section-icon"><Palette size={24} /></span>
-        <h2>{status}</h2>
-        <p>O editor de artes ficará disponível aqui após a integração do arquivo HTML.</p>
-      </div>
+      <iframe
+        className="mt-4 block h-[max(30rem,calc(100dvh-15rem))] w-full rounded-xl border border-[var(--line)]"
+        title="Editor de Stories — Studio Arnaldo Spode"
+        src={`${href}/documento`}
+        sandbox="allow-scripts allow-downloads"
+        referrerPolicy="no-referrer"
+      />
     </section>
   );
 }

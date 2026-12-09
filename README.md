@@ -1,6 +1,6 @@
 # Arnaldo Hub
 
-Central privada de ferramentas pessoais e profissionais em português do Brasil. A visão geral apresenta os módulos cadastrados. A rota do editor de artes está reservada para o HTML existente.
+Central privada de ferramentas pessoais e profissionais em português do Brasil. A visão geral apresenta os módulos cadastrados. O Editor de Artes incorpora o HTML original do Studio Arnaldo Spode.
 
 ## Rodar localmente
 
@@ -71,4 +71,4 @@ Se a máquina local depende de um proxy para alcançar o Supabase, rode o build 
 2. Crie a página em `src/app/(privado)/ferramentas/` e chame `requireUser()` antes de renderizar conteúdo privado. Aplique a mesma verificação em ações e handlers privados.
 3. Adicione migrações em `supabase/migrations/` conforme o módulo passar a gravar dados.
 
-A página reservada do editor está em [src/app/(privado)/ferramentas/editor/page.tsx](src/app/(privado)/ferramentas/editor/page.tsx). Ao integrar o HTML, sirva conteúdo que precise de autenticação por uma rota protegida. O diretório `public/` serve arquivos sem sessão.
+O arquivo [EDITOR.html](src/modules/editor/EDITOR.html) contém os estilos, scripts e imagens originais. O Next.js o importa como texto no build. A rota `/ferramentas/editor/documento` verifica o acesso do usuário antes de entregar o HTML sem cache. A página exibe o documento em um iframe isolado, com scripts locais e exportação PNG habilitados. As fotos selecionadas ficam no navegador.

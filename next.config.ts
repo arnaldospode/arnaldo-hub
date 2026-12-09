@@ -10,6 +10,11 @@ if (forwardedOrigin && !/^[a-z0-9-]+(\.[a-z0-9-]+)+(?::[0-9]{1,5})?$/i.test(forw
 const config: NextConfig = {
   devIndicators: false,
   poweredByHeader: false,
+  turbopack: {
+    rules: {
+      "EDITOR.html": { loaders: ["./scripts/import-text.cjs"], as: "*.js" },
+    },
+  },
   ...(forwardedOrigin && {
     experimental: { serverActions: { allowedOrigins: [forwardedOrigin.toLowerCase()] } },
   }),

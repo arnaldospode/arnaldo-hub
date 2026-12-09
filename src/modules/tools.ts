@@ -6,6 +6,6 @@ export const tools = {
     description: "Crie e personalize artes para suas redes sociais.",
     href: "/ferramentas/editor",
     icon: Palette,
-    status: "Aguardando integração",
+    status: "Disponível",
   },
 } as const;
