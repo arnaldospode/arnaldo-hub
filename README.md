@@ -1,0 +1,66 @@
+# Arnaldo Hub
+
+Central privada de ferramentas pessoais e profissionais em português do Brasil. A visão geral apresenta os módulos cadastrados. A rota do editor de artes está reservada para o HTML existente.
+
+## Rodar localmente
+
+Requisitos de Node.js 22 ou superior e npm. Copie o modelo de configuração, preencha a chave publicável do projeto e instale as dependências.
+
+```bash
+cp .env.example .env.local
+npm ci
+npm run dev
+```
+
+Abra http://localhost:3000. As variáveis `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` identificam o projeto e são usadas no build. Mantenha chaves administrativas fora da aplicação.
+
+## Autorizar uma conta no Supabase
+
+1. Em **Authentication → Providers**, desative **Allow new users to sign up** para fechar o cadastro direto pelo Supabase.
+2. Em **Authentication → Users**, crie e confirme a conta de acesso por e-mail e senha. Copie o UUID dessa conta.
+3. No SQL Editor do Supabase, execute o SQL abaixo com o UUID da conta. O campo `app_metadata.hub_access` é controlado pelo administrador. Para revogar a autorização, altere o valor para `false`.
+
+```sql
+update auth.users
+set raw_app_meta_data =
+  coalesce(raw_app_meta_data, '{}'::jsonb) || '{"hub_access": true}'::jsonb
+where id = 'UUID_DA_CONTA'::uuid
+returning id;
+```
+
+O Hub consulta o usuário no servidor e exige essa autorização em cada página privada. O middleware renova a sessão por cookies e as respostas privadas usam `Cache-Control: private, no-store`.
+
+## Banco de dados
+
+A migração de [schema interno](supabase/migrations/20261209000000_private_schema.sql) prepara `hub_private` para dados internos. Aplique a migração no SQL Editor ou com `supabase db push` após vincular o projeto ao CLI. Mantenha esse schema fora de **Exposed schemas** da Data API. Nesta versão, o Supabase armazena as contas, e o Hub ainda não grava dados das ferramentas.
+
+Para tabelas de módulos que precisarem da Data API, habilite RLS, mantenha o papel `anon` sem privilégios e mantenha os objetos associados ao UUID do proprietário. Conceda ao papel `authenticated` apenas as operações necessárias. Em políticas de leitura e exclusão use `USING`. Para inserções use `WITH CHECK` e, para alterações, aplique as duas cláusulas. A condição de exemplo abaixo combina identidade e autorização do Hub.
+
+```sql
+(select auth.uid()) = user_id
+and (select auth.jwt() -> 'app_metadata' -> 'hub_access') = 'true'::jsonb
+```
+
+Políticas baseadas em claims acompanham o JWT emitido. Para uma futura ferramenta que exija revogação imediata na Data API, consulte a autorização vigente na política.
+
+## GitHub e Cloudflare Workers
+
+O repositório Git local usa a branch `main`. Vincule um repositório privado do GitHub como remoto para versionar o código. A ação em `.github/workflows/ci.yml` verifica o build do Worker e os tipos em pushes e pull requests.
+
+O adaptador OpenNext empacota o App Router e as rotas autenticadas para **Cloudflare Workers**. O projeto usa o middleware Edge para renovação de sessão, pois o suporte do OpenNext ao Proxy em Node.js ainda é experimental. É possível começar com os planos gratuitos do Supabase e Cloudflare Workers, respeitando as cotas e os limites de tamanho e CPU do Worker.
+
+```bash
+npm run typecheck
+npm run cf:build
+npm run cf:preview
+```
+
+Com uma conta Cloudflare autorizada no Wrangler, execute `npm run cf:deploy`. Para deploy automático, conecte seu repositório ao Worker e configure `npm run cf:build` como comando de build e `npx opennextjs-cloudflare deploy` como comando de deploy. Configure as duas variáveis `NEXT_PUBLIC_SUPABASE_*` no ambiente de **build** do Workers Builds.
+
+## Adicionar ferramentas
+
+1. Inclua a ferramenta no registro [src/modules/tools.ts](src/modules/tools.ts). O painel e o menu lateral leem esse registro.
+2. Crie a página em `src/app/(privado)/ferramentas/` e chame `requireUser()` antes de renderizar conteúdo privado. Aplique a mesma verificação em ações e handlers privados.
+3. Adicione migrações em `supabase/migrations/` conforme o módulo passar a gravar dados.
+
+A página reservada do editor está em [src/app/(privado)/ferramentas/editor/page.tsx](src/app/(privado)/ferramentas/editor/page.tsx). Ao integrar o HTML, sirva conteúdo que precise de autenticação por uma rota protegida. O diretório `public/` serve arquivos sem sessão.
