@@ -1,11 +1,12 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextRequest, NextResponse } from "next/server";
-import { getSupabaseConfig } from "@/lib/supabase/config";
+import { getSupabaseConfig, sessionCookieOptions } from "@/lib/supabase/config";
 
 export async function middleware(request: NextRequest) {
   const { url, key } = getSupabaseConfig();
   let response = NextResponse.next({ request });
   const supabase = createServerClient(url, key, {
+    cookieOptions: sessionCookieOptions,
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll(values, headers) {

@@ -1,12 +1,13 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
-import { getSupabaseConfig } from "./config";
+import { getSupabaseConfig, sessionCookieOptions } from "./config";
 
 export async function createSupabase() {
   const { url, key } = getSupabaseConfig();
   const jar = await cookies();
 
   return createServerClient(url, key, {
+    cookieOptions: sessionCookieOptions,
     cookies: {
       getAll: () => jar.getAll(),
       setAll(values) {

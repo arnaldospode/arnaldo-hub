@@ -28,7 +28,9 @@ where id = 'UUID_DA_CONTA'::uuid
 returning id;
 ```
 
-O Hub consulta o usuário no servidor e exige essa autorização em cada página privada. O middleware renova a sessão por cookies e as respostas privadas usam `Cache-Control: private, no-store`.
+Criar o usuário no painel do Supabase conclui somente as etapas de conta. A etapa do SQL concede a autorização de acesso ao Hub.
+
+O Hub consulta o usuário no servidor e exige essa autorização em cada página privada. O middleware renova a sessão por cookies HttpOnly com SameSite=Lax e Secure em produção e as respostas privadas usam `Cache-Control: private, no-store`.
 
 ## Banco de dados
 
@@ -56,6 +58,12 @@ npm run cf:preview
 ```
 
 Com uma conta Cloudflare autorizada no Wrangler, execute `npm run cf:deploy`. Para deploy automático, conecte seu repositório ao Worker e configure `npm run cf:build` como comando de build e `npx opennextjs-cloudflare deploy` como comando de deploy. Configure as duas variáveis `NEXT_PUBLIC_SUPABASE_*` no ambiente de **build** do Workers Builds.
+
+### Prévia atrás de proxy reverso
+
+Se o proxy encaminhar um host diferente do endereço público, configure `SERVER_ACTIONS_ALLOWED_ORIGIN` no ambiente de build com o hostname exato exibido no navegador. Use apenas o host, sem protocolo, caminho ou curingas. Reconstrua o Worker após alterar a variável. Deixe-a vazia quando o proxy preservar o host público.
+
+Se a máquina local depende de um proxy para alcançar o Supabase, rode o build e depois `npm run cf:preview:proxy` com Node.js 24. Esse comando executa o Worker com o Wrangler e usa o proxy HTTPS e os certificados já configurados no ambiente do Node para as chamadas ao Supabase. Em um ambiente com prévia privada, use `HUB_PREVIEW_HOST=0.0.0.0 HUB_PREVIEW_PORT=3000 npm run cf:preview:proxy` para atender ao portal. O deploy na Cloudflare continua usando a rede nativa dos Workers.
 
 ## Adicionar ferramentas
 
