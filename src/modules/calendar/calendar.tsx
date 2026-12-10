@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowDownLeft, ArrowUpRight, Bell, Camera, CalendarDays, CircleCheck, Clock3, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Plus, Wallet } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Bell, Camera, CalendarDays, CircleCheck, Clock3, ChevronLeft, ChevronRight, Plus, Wallet } from "lucide-react";
 import { calendarUrl, dateKey, monthStart, parseDate, prettyDate, shiftDays, shiftMonths, views, weekStart, type CalendarView } from "./dates";
 import { normalizeEventColor } from "./colors";
 import { localClock, reminderKinds, reminderTime } from "./workflow";
@@ -30,11 +30,15 @@ export function Calendar({ selected, view, today, clock, events, loadError, init
   const [filters, setFilters] = useState(emptyFilters);
   const [now, setNow] = useState(clock);
   const [notice, setNotice] = useState("");
+  const [focusedDay, setFocusedDay] = useState<{ period: string; day: string }>();
+  const activeDay = focusedDay?.period === selected ? focusedDay.day : selected;
   const date = new Date(selected + "T00:00:00Z");
   const month = selected.slice(0, 7);
   const first = view === "semana" ? weekStart(date) : weekStart(monthStart(date));
   const last = shiftDays(first, 6);
-  const days = Array.from({ length: view === "semana" ? 7 : 42 }, (_, index) => dateKey(shiftDays(first, index)));
+  const daysInMonth = shiftDays(shiftMonths(monthStart(date), 1), -1).getUTCDate();
+  const gridDays = Math.ceil((daysInMonth + (monthStart(date).getUTCDay() + 6) % 7) / 7) * 7;
+  const days = Array.from({ length: view === "semana" ? 7 : gridDays }, (_, index) => dateKey(shiftDays(first, index)));
   const customPeriod = Boolean(filters.from || filters.until);
   const visibleRange = viewRange(date, view);
   const activeRange = customPeriod ? filters : visibleRange;
@@ -47,6 +51,7 @@ export function Calendar({ selected, view, today, clock, events, loadError, init
     group.push(event);
     byDay.set(event.event_date, group);
   }
+  const dayEvents = matching.filter(event => event.event_date === activeDay && (!customPeriod || withinRange(activeDay, filters)));
   const totals = period.reduce((sum, event) => {
     const result = eventResult(event);
     return {
@@ -96,6 +101,7 @@ export function Calendar({ selected, view, today, clock, events, loadError, init
 
   function saved(message: string, destination?: string) {
     close();
+    if (destination) setFocusedDay({ period: selected, day: destination });
     setNotice(message);
     if (destination && (view === "semana" ? destination < dateKey(first) || destination > dateKey(last) : !destination.startsWith(month))) {
       router.push(calendarUrl(new Date(destination + "T00:00:00Z"), view));
@@ -148,7 +154,7 @@ export function Calendar({ selected, view, today, clock, events, loadError, init
     <section className="calendar-page">
       <header className="cal-heading">
         <div><h1>Calendário</h1><p>Organize suas coberturas e acompanhe os resultados do período.</p></div>
-        <button type="button" className="primary-button cal-new" disabled={loadError} onClick={() => open(selected)}><Plus size={18} /> Novo evento</button>
+        <button type="button" className="primary-button cal-new" disabled={loadError} onClick={() => open(activeDay)}><Plus size={18} /> Novo evento</button>
       </header>
 
       {notice && <p className="cal-notice" role="status">{notice}</p>}
@@ -157,28 +163,32 @@ export function Calendar({ selected, view, today, clock, events, loadError, init
       {!loadError && <CalendarFilters filters={filters} events={events} today={today}
         count={period.length} visibleCount={shown.length} onChange={setFilters} onPeriod={changePeriod} />}
 
-      {!loadError && <div className="cal-metrics">
-        {cards.map(({ label, value, icon: Icon }) => <div className="cal-metric" key={label}>
-          <span><Icon size={16} aria-hidden="true" /> {label}</span><strong>{value}</strong>
-        </div>)}
-      </div>}
-
       <div className="cal-layout">
         <div className="cal-panel">
           <div className="cal-toolbar">
-            <h2>{view === "semana"
-              ? `${prettyDate(dateKey(first), { day: "numeric", month: "short" })} – ${prettyDate(dateKey(last), { day: "numeric", month: "short", year: "numeric" })}`
-              : prettyDate(selected, { month: "long", year: "numeric" })}</h2>
+            <div className="cal-period-nav">
+              <div className="cal-nav">
+                <Link scroll={false} className="icon-button" aria-label={view === "semana" ? "Semana anterior" : "Mês anterior"} href={calendarUrl(navigation(-1), view)}><ChevronLeft size={18} /></Link>
+                <Link scroll={false} className="icon-button" aria-label={view === "semana" ? "Próxima semana" : "Próximo mês"} href={calendarUrl(navigation(1), view)}><ChevronRight size={18} /></Link>
+              </div>
+              <h2>{view === "semana"
+                ? `${prettyDate(dateKey(first), { day: "numeric", month: "short" })} – ${prettyDate(dateKey(last), { day: "numeric", month: "short", year: "numeric" })}`
+                : prettyDate(selected, { month: "long", year: "numeric" })}</h2>
+            </div>
             <div className="cal-nav">
-              <Link className="icon-button" aria-label="Ano anterior" title="Ano anterior" href={calendarUrl(shiftMonths(date, -12), view)}><ChevronsLeft size={16} /></Link>
-              <Link className="icon-button" aria-label="Período anterior" title="Período anterior" href={calendarUrl(navigation(-1), view)}><ChevronLeft size={17} /></Link>
-              <Link className="cal-button" href={calendarUrl(new Date(today + "T00:00:00Z"), view)}>Hoje</Link>
-              <Link className="icon-button" aria-label="Próximo período" title="Próximo período" href={calendarUrl(navigation(1), view)}><ChevronRight size={17} /></Link>
-              <Link className="icon-button" aria-label="Próximo ano" title="Próximo ano" href={calendarUrl(shiftMonths(date, 12), view)}><ChevronsRight size={16} /></Link>
+              <Link scroll={false} className="cal-button" href={calendarUrl(new Date(today + "T00:00:00Z"), view)} onClick={() => setFocusedDay({ period: today, day: today })}>Hoje</Link>
+              <label className="cal-jump"><span>Ir para data</span><input type="date" aria-label="Ir para data" value={activeDay} min="1900-01-01" max="9998-12-31" onChange={event => {
+                const target = parseDate(event.target.value);
+                if (target) {
+                  const day = dateKey(target);
+                  setFocusedDay({ period: day, day });
+                  router.push(calendarUrl(target, view), { scroll: false });
+                }
+              }} /></label>
             </div>
             <nav className="cal-views" aria-label="Visualização do calendário">
               {Object.entries(views).map(([key, label]) => (
-                <Link href={calendarUrl(date, key as CalendarView)} aria-current={key === view ? "page" : undefined} key={key}>{label}</Link>
+                <Link scroll={false} href={calendarUrl(new Date(activeDay + "T00:00:00Z"), key as CalendarView)} aria-current={key === view ? "page" : undefined} key={key}>{label}</Link>
               ))}
             </nav>
           </div>
@@ -189,17 +199,26 @@ export function Calendar({ selected, view, today, clock, events, loadError, init
             <div className={`cal-grid cal-grid-${view}`}>
               {weekdays.map(day => <span className="cal-weekday" key={day}>{day}</span>)}
               {days.map((day, index) => (
-                <div className="cal-day" key={day} data-outside={view === "mes" && !day.startsWith(month)}>
+                <div className="cal-day" key={day} data-outside={view === "mes" && !day.startsWith(month)} data-selected={day === activeDay}>
                   <button type="button" className="cal-day-number" aria-current={day === today ? "date" : undefined}
-                    aria-label={`Novo evento em ${prettyDate(day, { dateStyle: "long" })}`} onClick={() => open(day)}>
+                    aria-pressed={day === activeDay} aria-label={`Ver agenda de ${prettyDate(day, { dateStyle: "long" })}`} onClick={() => setFocusedDay({ period: selected, day })}>
                     {Number(day.slice(-2))}
                   </button>
                   {view === "semana" && <span className="cal-mobile-weekday">{weekdays[index]}</span>}
-                  <div className="cal-day-events">{byDay.get(day)?.map(event => eventRow(event, true))}</div>
+                  <div className="cal-day-events">{(byDay.get(day) ?? []).slice(0, 2).map(event => eventRow(event, true))}
+                    {(byDay.get(day)?.length ?? 0) > 2 && <button type="button" className="cal-day-more" aria-label={`Ver todos os eventos de ${prettyDate(day, { dateStyle: "long" })}`} onClick={() => setFocusedDay({ period: selected, day })}>+{(byDay.get(day)?.length ?? 0) - 2}</button>}
+                  </div>
                 </div>
               ))}
             </div>
           ))}
+          {!loadError && view !== "lista" && <section className="cal-day-agenda" aria-labelledby="cal-active-day">
+            <div className="cal-agenda-heading">
+              <h2 id="cal-active-day"><span>Agenda do dia</span> {prettyDate(activeDay, { weekday: "long", day: "numeric", month: "long" })}</h2>
+              <button type="button" className="cal-button" onClick={() => open(activeDay)}><Plus size={16} /> Novo nesta data</button>
+            </div>
+            <div className="cal-event-list">{dayEvents.length ? dayEvents.map(event => eventRow(event)) : <p>Nenhum evento para esta data com os filtros atuais.</p>}</div>
+          </section>}
         </div>
 
         {!loadError && <aside className="cal-side">
@@ -220,6 +239,12 @@ export function Calendar({ selected, view, today, clock, events, loadError, init
           </section>
         </aside>}
       </div>
+
+      {!loadError && <details className="cal-panel cal-summary"><summary>Resumo do período <span>{period.length} {period.length === 1 ? "evento" : "eventos"} · {money(totals.profit)} de lucro</span></summary><div className="cal-metrics">
+        {cards.map(({ label, value, icon: Icon }) => <div className="cal-metric" key={label}>
+          <span><Icon size={16} aria-hidden="true" /> {label}</span><strong>{value}</strong>
+        </div>)}
+      </div></details>}
 
       <dialog className="cal-dialog" ref={dialog} aria-labelledby="calendar-dialog-title" onClose={() => setDraft(null)}>
         {draft && <EventForm key={draft.duplicate ? "duplicate" : draft.event?.id ?? "new"} {...draft}
