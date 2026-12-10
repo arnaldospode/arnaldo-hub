@@ -81,3 +81,7 @@ No projeto Supabase configurado no Hub, abra **SQL Editor → New query** e exec
 A aplicação usa as mesmas variáveis da implantação existente. Cada conta já autorizada no Hub pode acessar apenas os próprios eventos.
 
 Para habilitar a personalização de cores, aplique também [20261210000001_calendar_event_color.sql](supabase/migrations/20261210000001_calendar_event_color.sql) no mesmo projeto. A migração é aditiva. Eventos sem cor personalizada usam a indicação visual do status.
+
+Para atualizar um banco que já tem o Calendário e as cores, execute [20261210000002_calendar_workflow.sql](supabase/migrations/20261210000002_calendar_workflow.sql) no **SQL Editor** antes de publicar o Calendário ampliado. A migração preserva as linhas existentes. O status antigo “Realizado” aparece como “Fotografado” na nova interface.
+
+No resumo, “Pendentes” são as etapas anteriores à publicação. “Publicados” inclui eventos finalizados. As receitas do resumo são líquidas de comissões. As despesas excluem comissões, e o lucro é a receita após comissões menos as despesas. Os lembretes aparecem no Calendário com até sete dias de antecedência e seguem o horário de Brasília.

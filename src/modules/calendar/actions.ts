@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { createSupabase } from "@/lib/supabase/server";
 import { normalizeEventColor } from "./colors";
 import { parseDate } from "./dates";
+import { validateWorkflow } from "./workflow";
 import { parseMoney, statuses, type CalendarEvent } from "./model";
 
 const path = "/ferramentas/calendario";
@@ -28,6 +29,13 @@ export async function saveEvent(form: FormData): Promise<Result> {
   const venue = value(form, "venue");
   const platform = value(form, "platform");
   const notes = value(form, "notes");
+  let workflow;
+  try {
+    workflow = validateWorkflow(JSON.parse(value(form, "workflow") || "{}"));
+  } catch {
+    workflow = null;
+  }
+  if (!workflow) return { ok: false, error: "Revise as tarefas, os horários, os links HTTP/HTTPS e os valores de desempenho." };
   const colorInput = value(form, "color");
   const color = normalizeEventColor(colorInput);
 
@@ -67,7 +75,7 @@ export async function saveEvent(form: FormData): Promise<Result> {
   const supabase = await createSupabase();
   const fields = {
     title, sport, event_date, event_time: event_time || null, city, venue, platform, status, color,
-    notes, earnings, fuel, food, lodging, extras,
+    notes, earnings, fuel, food, lodging, extras, workflow,
   };
   const operation = id
     ? supabase.from("calendar_events").update(fields).eq("id", id).eq("user_id", user.id)

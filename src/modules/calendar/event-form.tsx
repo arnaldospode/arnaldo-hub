@@ -1,10 +1,13 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Plus, Trash2, X } from "lucide-react";
+import { Copy, Plus, Trash2, X } from "lucide-react";
 import { EventColorField } from "./event-color-field";
 import { deleteEvent, saveEvent } from "./actions";
-import { money, parseMoney, statuses, type CalendarEvent } from "./model";
+import { Checklist, LinksAndReminders, PerformanceFields } from "./workflow-fields";
+import { parseDate } from "./dates";
+import { performanceFields, suggestedTasks, validateWorkflow, type Performance } from "./workflow";
+import { eventResult, money, parseMoney, statuses, type CalendarEvent } from "./model";
 
 type DraftExpense = { key: string; label: string; amount: string };
 const financeFields = [
@@ -17,31 +20,73 @@ const textFields = [
 
 const formatInput = (value = 0) => value ? (value / 100).toFixed(2).replace(".", ",") : "";
 
-export function EventForm({ event, date, onClose, onSaved }: {
+const tabs = ["Informações gerais", "Financeiro", "Checklist", "Desempenho", "Links e lembretes"] as const;
+
+export function EventForm({ event, date, duplicate, section = 0, onDuplicate, onClose, onSaved }: {
   event?: CalendarEvent;
   date: string;
+  duplicate?: boolean;
+  section?: number;
+  onDuplicate: (event: CalendarEvent) => void;
   onClose: () => void;
   onSaved: (message: string, destination?: string) => void;
 }) {
-  const [amounts, setAmounts] = useState(() => Object.fromEntries(financeFields.map(([field]) => [field, formatInput(event?.[field])])));
-  const [extras, setExtras] = useState<DraftExpense[]>(() => event?.extras.map((expense, index) => ({
+  const [amounts, setAmounts] = useState(() => Object.fromEntries(financeFields.map(([field]) => [field, formatInput(duplicate ? 0 : event?.[field])])));
+  const [extras, setExtras] = useState<DraftExpense[]>(() => (duplicate ? [] : event?.extras)?.map((expense, index) => ({
     key: String(index), label: expense.label, amount: formatInput(expense.amount) || "0",
   })) ?? []);
+  const [tab, setTab] = useState(section);
+  const existingTasks = event?.workflow.tasks ?? suggestedTasks.map(title => ({ title, done: false }));
+  const [tasks, setTasks] = useState(() => duplicate ? existingTasks.filter(task => !task.done) : existingTasks);
+  const [links, setLinks] = useState(() => duplicate ? [] : event?.workflow.links ?? []);
+  const [reminders, setReminders] = useState(() => duplicate ? [] : event?.workflow.reminders ?? []);
+  const [stats, setStats] = useState<Partial<Record<keyof typeof performanceFields, string>>>(() => Object.fromEntries(
+    Object.entries(duplicate ? {} : event?.workflow.performance ?? {}).map(([key, value]) =>
+      [key, key === "commission" ? formatInput(value) : String(value).replace(".", ",")])
+  ));
   const [error, setError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [pending, startTransition] = useTransition();
 
-  const expenses = (parseMoney(amounts.fuel) ?? 0) + (parseMoney(amounts.food) ?? 0) +
-    (parseMoney(amounts.lodging) ?? 0) + extras.reduce((sum, expense) => sum + (parseMoney(expense.amount) ?? 0), 0);
+  const performance: Performance = {};
+  let invalidStats = false;
+  for (const [key, value] of Object.entries(stats)) {
+    if (!value.trim()) continue;
+    const decimal = ["coverage", "editing", "travel"].includes(key);
+    const accepted = decimal ? /^\d{1,8}([.,]\d{1,2})?$/ : /^\d{1,10}$/;
+    const parsed = key === "commission" ? parseMoney(value.trim()) : accepted.test(value.trim()) ? Number(value.replace(",", ".")) : null;
+    if (parsed === null || parsed > 2147483647) invalidStats = true;
+    else performance[key as keyof Performance] = parsed;
+  }
+
+  const gross = parseMoney(amounts.earnings) ?? 0;
+  const result = eventResult({
+    earnings: gross, fuel: parseMoney(amounts.fuel) ?? 0, food: parseMoney(amounts.food) ?? 0,
+    lodging: parseMoney(amounts.lodging) ?? 0,
+    extras: extras.map(expense => ({ label: expense.label, amount: parseMoney(expense.amount) ?? 0 })),
+    workflow: { performance },
+  });
 
   function submit(form: FormData) {
     setError("");
+    const chosenDate = String(form.get("event_date") ?? "");
+    if (!String(form.get("title") ?? "").trim() || !parseDate(chosenDate) || (duplicate && event?.event_date === chosenDate)) {
+      setTab(0);
+      return setError(duplicate ? "Informe um nome e escolha uma nova data para a cópia." : "Informe o nome e uma data válida.");
+    }
+    if (invalidStats) {
+      setTab(3);
+      return setError("Revise os valores da aba Desempenho.");
+    }
+    const workflow = validateWorkflow({ tasks, links, reminders, performance });
+    if (!workflow) return setError("Revise o checklist, os links HTTP/HTTPS e as datas dos lembretes.");
+    form.set("workflow", JSON.stringify(workflow));
     startTransition(async () => {
       try {
         const result = await saveEvent(form);
         if (!result.ok) return setError(result.error);
         const chosen = String(form.get("event_date"));
-        onSaved(event ? "Evento atualizado." : "Evento cadastrado.", chosen);
+        onSaved(duplicate ? "Evento duplicado." : event ? "Evento atualizado." : "Evento cadastrado.", chosen);
       } catch {
         setError("Não foi possível salvar o evento. Verifique a conexão e tente novamente.");
       }
@@ -49,7 +94,7 @@ export function EventForm({ event, date, onClose, onSaved }: {
   }
 
   function remove() {
-    if (!event) return;
+    if (!event || duplicate) return;
     setError("");
     startTransition(async () => {
       try {
@@ -67,25 +112,33 @@ export function EventForm({ event, date, onClose, onSaved }: {
   }
 
   return (
-    <form onSubmit={event => { event.preventDefault(); submit(new FormData(event.currentTarget)); }} className="cal-form">
+    <form noValidate onSubmit={event => { event.preventDefault(); submit(new FormData(event.currentTarget)); }} className="cal-form">
       <div className="cal-form-header">
-        <h2 id="calendar-dialog-title">{event ? "Editar evento" : "Novo evento"}</h2>
+        <h2 id="calendar-dialog-title">{duplicate ? "Duplicar evento" : event ? "Editar evento" : "Novo evento"}</h2>
         <button className="icon-button" type="button" aria-label="Fechar" onClick={onClose} disabled={pending}><X size={18} /></button>
       </div>
+      <div className="cal-detail-tabs" role="group" aria-label="Seções do evento">
+        {tabs.map((label, index) => <button key={label} type="button" className="cal-button"
+          aria-pressed={tab === index} onClick={() => setTab(index)}>{label}</button>)}
+      </div>
       <fieldset disabled={pending} className="cal-form-body">
-        {event && <input type="hidden" name="id" value={event.id} />}
+        {event && !duplicate && <input type="hidden" name="id" value={event.id} />}
+        <section className="cal-tab-content" hidden={tab !== 0} aria-label={tabs[0]}>
         <label>Nome do evento<input name="title" defaultValue={event?.title} maxLength={160} required /></label>
         <div className="cal-form-grid">
           <label>Data<input name="event_date" type="date" min="1900-01-01" max="9998-12-31" defaultValue={date} required /></label>
           <label>Horário<input name="event_time" type="time" defaultValue={event?.event_time?.slice(0, 5)} /></label>
           {textFields.map(([field, label, limit]) => <label key={field}>{label}<input name={field} defaultValue={event?.[field]} maxLength={limit} /></label>)}
         </div>
-        <label>Status<select name="status" defaultValue={event?.status ?? "planejado"}>
+        <label>Status<select aria-label="Status" name="status" defaultValue={duplicate ? "planejado" : event?.status ?? "planejado"}>
           {Object.entries(statuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
         </select></label>
         <EventColorField initial={event?.color} />
         <label>Observações<textarea name="notes" defaultValue={event?.notes} maxLength={3000} rows={3} /></label>
+        </section>
+        <section className="cal-tab-content" hidden={tab !== 1} aria-label={tabs[1]}>
         <h3>Ganhos e gastos</h3>
+        <p className="cal-help">Informe o faturamento bruto aqui e as comissões na aba Desempenho, uma única vez.</p>
         <div className="cal-form-grid">
           {financeFields.map(([field, label]) => <label key={field}>{label} (R$)<input name={field} inputMode="decimal" maxLength={11} placeholder="0,00" value={amounts[field]} onChange={e => setAmounts({ ...amounts, [field]: e.target.value })} /></label>)}
         </div>
@@ -98,9 +151,19 @@ export function EventForm({ event, date, onClose, onSaved }: {
         ))}
         <button className="cal-button" type="button" disabled={extras.length >= 30} onClick={() => setExtras(current => [...current, { key: crypto.randomUUID(), label: "", amount: "" }])}><Plus size={16} /> Adicionar outro gasto</button>
         <dl className="cal-totals">
-          <div><dt>Total de despesas</dt><dd>{money(expenses)}</dd></div>
-          <div><dt>Lucro líquido</dt><dd>{money((parseMoney(amounts.earnings) ?? 0) - expenses)}</dd></div>
+          <div><dt>Total de despesas</dt><dd>{money(result.expenses)}</dd></div>
+          <div><dt>Lucro líquido</dt><dd>{money(result.profit)}</dd></div>
         </dl>
+        </section>
+        <section className="cal-tab-content" hidden={tab !== 2} aria-label={tabs[2]}>
+          <Checklist tasks={tasks} onChange={setTasks} />
+        </section>
+        <section className="cal-tab-content" hidden={tab !== 3} aria-label={tabs[3]}>
+          <PerformanceFields values={stats} onChange={(key, value) => setStats(current => ({ ...current, [key]: value }))} gross={gross} result={result} />
+        </section>
+        <section className="cal-tab-content" hidden={tab !== 4} aria-label={tabs[4]}>
+          <LinksAndReminders links={links} reminders={reminders} setLinks={setLinks} setReminders={setReminders} />
+        </section>
       </fieldset>
       {error && <p role="alert" className="form-error cal-form-message">{error}</p>}
       {confirmDelete && <div className="cal-form-message" role="alert">Excluir este evento e seus valores financeiros?
@@ -110,7 +173,8 @@ export function EventForm({ event, date, onClose, onSaved }: {
         </div>
       </div>}
       <div className="cal-form-footer">
-        {event && !confirmDelete && <button type="button" className="cal-button cal-danger" disabled={pending} onClick={() => setConfirmDelete(true)}><Trash2 size={16} /> Excluir</button>}
+        {event && !duplicate && !confirmDelete && <button type="button" className="cal-button cal-danger" disabled={pending} onClick={() => setConfirmDelete(true)}><Trash2 size={16} /> Excluir</button>}
+        {event && !duplicate && !confirmDelete && <button type="button" className="cal-button" disabled={pending} onClick={() => onDuplicate(event)}><Copy size={16} /> Duplicar</button>}
         <button className="primary-button cal-save" type="submit" disabled={pending || confirmDelete}>{pending ? "Processando…" : "Salvar evento"}</button>
       </div>
     </form>

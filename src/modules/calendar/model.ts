@@ -1,7 +1,13 @@
+import type { Workflow } from "./workflow";
+
 export const statuses = {
   planejado: "Planejado",
   confirmado: "Confirmado",
-  realizado: "Realizado",
+  fotografado: "Fotografado",
+  em_edicao: "Em edição",
+  pronto_publicacao: "Pronto para publicação",
+  publicado: "Publicado",
+  finalizado: "Finalizado",
   cancelado: "Cancelado",
 } as const;
 
@@ -24,6 +30,7 @@ export type CalendarEvent = {
   food: number;
   lodging: number;
   extras: Expense[];
+  workflow: Workflow;
 };
 
 const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
@@ -41,4 +48,21 @@ export function parseMoney(value: string) {
   const [reais, cents = ""] = value.replace(",", ".").split(".");
   const total = Number(reais) * 100 + Number(cents.padEnd(2, "0"));
   return total <= 2147483647 ? total : null;
+}
+
+export function eventResult(event: Pick<CalendarEvent, "earnings" | "fuel" | "food" | "lodging" | "extras" | "workflow">) {
+  const performance = event.workflow.performance ?? {};
+  const commission = performance.commission ?? 0;
+  const received = event.earnings - commission;
+  const expenses = totalExpenses(event);
+  const profit = received - expenses;
+  const hours = (performance.coverage ?? 0) + (performance.editing ?? 0) + (performance.travel ?? 0);
+  const ratio = (value: number | undefined, denominator: number | undefined) =>
+    value !== undefined && denominator && denominator > 0 ? value / denominator : null;
+  return {
+    commission, received, expenses, profit, hours,
+    profitPerHour: ratio(profit, hours),
+    ticket: ratio(event.earnings, performance.orders),
+    salesRatio: ratio(performance.sold, performance.published),
+  };
 }
