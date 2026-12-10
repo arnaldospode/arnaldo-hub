@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { LockKeyhole } from "lucide-react";
 import { redirect } from "next/navigation";
 import { Brand } from "@/components/brand";
@@ -7,10 +8,12 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { getUser } from "@/lib/auth";
 import { LoginForm } from "./login-form";
 
-export const metadata: Metadata = { title: "Entrar" };
+export const metadata: Metadata = { title: "Entrar", alternates: { canonical: "/login" } };
 
-export default async function LoginPage() {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ senha?: string }> }) {
   if (await getUser()) redirect("/painel");
+
+  const { senha } = await searchParams;
 
   return (
     <main className="login-page">
@@ -20,7 +23,9 @@ export default async function LoginPage() {
           <span className="section-icon"><LockKeyhole size={22} /></span>
           <h1>Bem-vindo de volta.</h1>
           <p>Entre com seu e-mail e senha para acessar o Arnaldo Hub.</p>
+          {senha === "alterada" && <p role="status">Senha salva. Entre com sua nova senha.</p>}
           <LoginForm />
+          <Link className="auth-link" href="/login/recuperar">Esqueci minha senha</Link>
         </div>
         <footer className="login-footer"><LockKeyhole size={14} /> Acesso privado</footer>
       </section>

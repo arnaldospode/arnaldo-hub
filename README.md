@@ -91,3 +91,54 @@ No resumo, “Pendentes” são as etapas anteriores à publicação. “Publica
 Antes de publicar a versão com o estúdio, execute [20261210000003_art_studio.sql](supabase/migrations/20261210000003_art_studio.sql) uma vez no **SQL Editor** do projeto Supabase do Hub. A migração cria as tabelas de projetos, biblioteca e identidade visual, o bucket privado `art-studio` e as políticas de acesso por conta autorizada. Use as mesmas variáveis Supabase já configuradas no deploy.
 
 O estúdio salva a composição editável em JSON e mantém imagens separadas no armazenamento privado. O Editor de Stories original fica disponível no próprio módulo.
+
+## Domínio de produção e e-mails de acesso
+
+O domínio oficial é https://fotografoesportivohub.com.br. As sessões são por host.
+Depois de mudar de endereço, entre novamente no domínio oficial.
+
+### Vercel
+
+1. Em **Project → Settings → Domains**, edite `fotografoesportivohub.com.br` e
+   conecte-o ao ambiente **Production**. Remova o redirecionamento dele para
+   `www` antes de configurar o passo seguinte.
+2. Edite `www.fotografoesportivohub.com.br` e escolha **Redirect to Another
+   Domain**, selecione o domínio sem `www` e use **308 Permanent Redirect**.
+   Mantenha os dois registros DNS indicados pela Vercel e aguarde o HTTPS
+   ficar válido nos dois hosts.
+3. Em **Settings → Environment Variables**, mantenha em **Production**
+   `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` do
+   mesmo projeto Supabase. `SERVER_ACTIONS_ALLOWED_ORIGIN` é opcional e
+   só é necessário se um proxy encaminhar outro host. Caso exista na Vercel
+   apenas por causa da prévia antiga, remova-o e reimplante.
+4. Se desejar que o subdomínio antigo da Vercel também redirecione, edite-o em
+   **Domains** e configure-o para apontar ao domínio oficial, se o painel
+   disponibilizar o redirecionamento para esse alias.
+
+### Supabase
+
+1. Em **Authentication → URL Configuration**, salve **Site URL** como
+   `https://fotografoesportivohub.com.br` e adicione, em **Redirect URLs**,
+   `https://fotografoesportivohub.com.br/login/confirmar`. Depois de validar
+   os novos links, remova entradas obsoletas do host anterior. Preserve
+   URLs de desenvolvimento que ainda sejam usadas.
+2. Em **Authentication → Email Templates → Reset Password**, substitua o
+   endereço do botão pelo link abaixo. O restante do e-mail pode ser mantido.
+
+   ```html
+   <a href="{{ .SiteURL }}/login/confirmar?token_hash={{ .TokenHash }}&amp;type=recovery">Redefinir senha</a>
+   ```
+
+3. Em **Authentication → Email Templates → Invite user**, faça o mesmo com:
+
+   ```html
+   <a href="{{ .SiteURL }}/login/confirmar?token_hash={{ .TokenHash }}&amp;type=invite">Aceitar convite</a>
+   ```
+
+4. Mantenha o cadastro público desativado. Para testar com outra conta,
+   convide o usuário em **Authentication → Users**, autorize o UUID pelo
+   procedimento acima e abra o convite. Defina a senha e entre. Depois,
+   solicite a recuperação pelo login e valide o novo link. Para reenviar
+   e-mails antigos, gere novos links. Se a entrega estiver limitada aos
+   membros do projeto pelo serviço de e-mail padrão do Supabase, configure
+   o SMTP do projeto para entregar a outros destinatários.
