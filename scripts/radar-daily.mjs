@@ -100,23 +100,34 @@ async function download(source) {
   }
 }
 
+async function publisher() {
+  const config = z.object({RADAR_SUPABASE_URL:https,RADAR_SUPABASE_PUBLISHABLE_KEY:z.string().min(10),RADAR_PUBLISHER_EMAIL:z.email(),RADAR_PUBLISHER_PASSWORD:z.string().min(12)}).safeParse(process.env);
+  if (!config.success) throw new Error("Configure o acesso da conta de serviço do Radar.");
+  const {createClient} = await import("@supabase/supabase-js");
+  const env = config.data;
+  const db = createClient(env.RADAR_SUPABASE_URL,env.RADAR_SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+  const {error} = await db.auth.signInWithPassword({email:env.RADAR_PUBLISHER_EMAIL,password:env.RADAR_PUBLISHER_PASSWORD});
+  if (error) throw new Error("Falha na autenticação do publicador ("+(error.code||"erro")+")");
+  return db;
+}
+
 async function run() {
+  if (process.argv.includes("--verify-only")) {
+    const db = await publisher();
+    const {data,error} = await db.rpc("radar_publish_source",{source_key:"verification",events:[]});
+    if (error || data?.processed !== 0 || data?.skipped !== 0) {
+      throw new Error("Supabase recusou a verificação da permissão ("+(error?.code||"retorno inesperado")+")");
+    }
+    console.log("Conta autenticada e permissão confirmada. Nenhum anúncio gravado.");
+    return;
+  }
   const raw = process.env.RADAR_SOURCES_JSON;
   if (!raw?.trim()) throw new Error("Configure RADAR_SOURCES_JSON com fontes oficiais autorizadas.");
   const sources = sourceList.safeParse(JSON.parse(raw));
   if (!sources.success) throw new Error("Configuração de fontes inválida.");
   const dryRun = process.argv.includes("--dry-run");
   const today = new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-  let db;
-  if (!dryRun) {
-    const config = z.object({RADAR_SUPABASE_URL:https,RADAR_SUPABASE_PUBLISHABLE_KEY:z.string().min(10),RADAR_PUBLISHER_EMAIL:z.email(),RADAR_PUBLISHER_PASSWORD:z.string().min(12)}).safeParse(process.env);
-    if (!config.success) throw new Error("Configure o acesso da conta de serviço do Radar.");
-    const {createClient} = await import("@supabase/supabase-js");
-    const env = config.data;
-    db = createClient(env.RADAR_SUPABASE_URL,env.RADAR_SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
-    const {error} = await db.auth.signInWithPassword({email:env.RADAR_PUBLISHER_EMAIL,password:env.RADAR_PUBLISHER_PASSWORD});
-    if (error) throw new Error("Falha na autenticação do publicador.");
-  }
+  const db = dryRun ? null : await publisher();
   let failed = 0;
   for (const source of sources.data) {
     try {

@@ -4,6 +4,10 @@ on:
     - cron: '23 10 * * *'
   workflow_dispatch:
     inputs:
+      verify_only:
+        description: Verificar credenciais sem consultar fontes ou publicar
+        type: boolean
+        default: false
       dry_run:
         description: Consultar fontes sem publicar
         type: boolean
@@ -15,7 +19,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   import:
-    if: vars.RADAR_SOURCES_JSON != ''
+    if: vars.RADAR_SOURCES_JSON != '' || (github.event_name == 'workflow_dispatch' && inputs.verify_only)
     timeout-minutes: 10
     runs-on: ubuntu-latest
     env:
@@ -32,7 +36,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: node --test scripts/radar-daily.test.mjs
-      - if: github.event_name == 'workflow_dispatch' && inputs.dry_run
+      - if: github.event_name == 'workflow_dispatch' && inputs.verify_only
+        run: node scripts/radar-daily.mjs --verify-only
+      - if: github.event_name == 'workflow_dispatch' && !inputs.verify_only && inputs.dry_run
         run: node scripts/radar-daily.mjs --dry-run
-      - if: github.event_name != 'workflow_dispatch' || !inputs.dry_run
+      - if: github.event_name != 'workflow_dispatch' || (!inputs.dry_run && !inputs.verify_only)
         run: node scripts/radar-daily.mjs
