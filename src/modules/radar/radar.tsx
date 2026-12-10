@@ -5,9 +5,9 @@ import { useMemo, useRef, useState, type FormEvent, type ReactNode } from "react
 import { CalendarPlus, ExternalLink, Heart, LocateFixed, Radar as RadarIcon, Search, X } from "lucide-react";
 import { prettyDate } from "@/modules/calendar/dates";
 import { favoriteEvent, importRadar, publishRadar, saveRadarSettings, submitRadar } from "./actions";
-import { confidence, defaultFilters, modalities, orderNames, regions, safeUrl, selectEvents, states, type Filters, type RadarEvent, type Settings, type Submission } from "./model";
+import { confidence, defaultFilters, modalities, orderNames, regions, safeUrl, selectEvents, states, suggestEvents, suggestionRadius, type Filters, type RadarEvent, type Settings, type Submission } from "./model";
 
-const tabs=["Explorar eventos","Eventos favoritos","Histórico"] as const;
+const tabs=["Explorar eventos","Eventos sugeridos","Eventos favoritos","Histórico"] as const;
 const flags={recent:"Recém-anunciados",favorite:"Favoritos",official:"Confirmados por fonte oficial",open:"Inscrições abertas",contact:"Com contato",participants:"Com estimativa de participantes"} as const;
 const missing="Não informado";
 const date=(value:string)=>prettyDate(value,{dateStyle:"medium"});
@@ -81,8 +81,26 @@ export function Radar({events,favoriteIds,settings,submissions,today,admin}:{eve
   const [busy,setBusy]=useState(false);
   const [limit,setLimit]=useState(24);
   const [searchName,setSearchName]=useState("");
+  const [currentOrigin,setCurrentOrigin]=useState<Settings["origin"]>(null);
+  const [locatingNearby,setLocatingNearby]=useState(false);
+  const [nearbyError,setNearbyError]=useState("");
+  const nearby=tab==="Eventos sugeridos";
+  const origin=currentOrigin??settings.origin;
+  function locateNearby(){
+    if(!navigator.geolocation){setNearbyError("A localização não está disponível neste navegador.");return;}
+    setNearbyError("");
+    setLocatingNearby(true);
+    navigator.geolocation.getCurrentPosition(({coords})=>{
+      setCurrentOrigin({lat:coords.latitude,lng:coords.longitude});
+      setLimit(24);
+      setLocatingNearby(false);
+    },()=>{
+      setNearbyError("Não foi possível obter sua localização. Confira a permissão do navegador ou defina uma localização principal.");
+      setLocatingNearby(false);
+    },{timeout:10000});
+  }
   const ids=useMemo(()=>new Set(favoriteIds),[favoriteIds]);
-  const rows=useMemo(()=>selectEvents(events,{...filters,favorite:filters.favorite||tab==="Eventos favoritos"},settings,ids,today,tab==="Histórico"),[events,filters,settings,ids,today,tab]);
+  const rows=useMemo(()=>nearby?suggestEvents(events,filters,{...settings,origin},ids,today):selectEvents(events,{...filters,favorite:filters.favorite||tab==="Eventos favoritos"},settings,ids,today,tab==="Histórico"),[events,filters,settings,ids,today,tab,nearby,origin]);
   const favoritePast=useMemo(()=>tab==="Eventos favoritos"?selectEvents(events,{...filters,favorite:true},settings,ids,today,true):[],[events,filters,settings,ids,today,tab]);
   const visible=[...rows,...favoritePast];
   function change<K extends keyof Filters>(key:K,value:Filters[K]){setFilters(current=>({...current,[key]:value}));setLimit(24);}
@@ -108,6 +126,16 @@ export function Radar({events,favoriteIds,settings,submissions,today,admin}:{eve
       {admin&&<button type="button" onClick={()=>open("admin")}>Publicar anúncio verificado</button>}
     </div></header>
     <nav className="radar-tabs" aria-label="Seções do Radar">{tabs.map(item=><button type="button" key={item} aria-current={item===tab?"page":undefined} onClick={()=>{setTab(item);setLimit(24);}}>{item}</button>)}</nav>
+    {nearby&&<section className="radar-panel" aria-label="Localização das sugestões">
+      <div className="radar-head"><div><h2>Até {suggestionRadius} km em linha reta</h2>
+        <p>{currentOrigin?"Usando a localização atual nesta aba.":settings.origin?("Usando "+(settings.location||"a localização principal")+"."):"Escolha uma localização para descobrir eventos próximos."}</p>
+      </div><div className="radar-actions">
+        <button type="button" disabled={locatingNearby} onClick={locateNearby}><LocateFixed size={16}/>{locatingNearby?"Obtendo localização…":"Usar minha localização atual"}</button>
+        {currentOrigin?<button type="button" onClick={()=>{setCurrentOrigin(null);setNearbyError("");setLimit(24);}}>Voltar à localização principal</button>:
+          <button type="button" onClick={()=>open("settings")}>{settings.origin?"Editar localização principal":"Definir localização principal"}</button>}
+      </div></div>
+      {nearbyError&&<p role="alert">{nearbyError}</p>}
+    </section>}
     <section className="radar-panel" aria-label="Busca e filtros">
       <div className="radar-search"><Search size={18}/><input aria-label="Buscar eventos" type="search" placeholder="Evento, cidade, modalidade ou organizador" value={filters.query} onChange={e=>change("query",e.target.value)} maxLength={160}/></div>
       <details><summary>Filtros avançados</summary>
@@ -115,14 +143,14 @@ export function Radar({events,favoriteIds,settings,submissions,today,admin}:{eve
           <label>Cidade<input value={filters.city} onChange={e=>change("city",e.target.value)} maxLength={120}/></label>
           <label>Estado<select value={filters.state} onChange={e=>change("state",e.target.value)}><option value="">Todos</option>{states.map(state=><option key={state}>{state}</option>)}</select></label>
           <label>Região<select value={filters.region} onChange={e=>change("region",e.target.value)}><option value="">Todas</option>{Object.keys(regions).map(region=><option key={region}>{region}</option>)}</select></label>
-          <label>Raio em linha reta (km)<input type="number" min={0} max={5000} list="radar-radii" value={filters.radius} onChange={e=>change("radius",e.target.valueAsNumber||0)}/><datalist id="radar-radii">{[0,25,50,100,150,200,300,500].map(km=><option key={km} value={km}>{km?String(km):"Todo o Brasil"}</option>)}</datalist></label>
+          {!nearby&&<label>Raio em linha reta (km)<input type="number" min={0} max={5000} list="radar-radii" value={filters.radius} onChange={e=>change("radius",e.target.valueAsNumber||0)}/><datalist id="radar-radii">{[0,25,50,100,150,200,300,500].map(km=><option key={km} value={km}>{km?String(km):"Todo o Brasil"}</option>)}</datalist></label>}
           <label>De<input type="date" value={filters.from} onChange={e=>change("from",e.target.value)}/></label>
           <label>Até<input type="date" value={filters.until} onChange={e=>change("until",e.target.value)}/></label>
           <label>Organizador<input value={filters.organizer} onChange={e=>change("organizer",e.target.value)} maxLength={160}/></label>
           <label>Dia da semana<select value={filters.weekday} onChange={e=>change("weekday",e.target.value)}><option value="">Todos</option>{["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"].map((day,index)=><option key={day} value={index}>{day}</option>)}</select></label>
           <label>Turno<select value={filters.shift} onChange={e=>change("shift",e.target.value as Filters["shift"])}><option value="">Todos</option><option value="day">Diurno</option><option value="night">Noturno</option></select></label>
         </div>
-        {filters.radius>0&&!settings.origin&&<p role="status">Defina a localização para calcular a distância.</p>}
+        {!nearby&&filters.radius>0&&!settings.origin&&<p role="status">Defina a localização para calcular a distância.</p>}
         <fieldset><legend>Modalidades</legend><div className="radar-checks">{modalities.map(sport=><label key={sport}><input type="checkbox" checked={filters.sports.includes(sport)} onChange={e=>change("sports",e.target.checked?[...filters.sports,sport]:filters.sports.filter(item=>item!==sport))}/>{sport}</label>)}</div></fieldset>
         <fieldset><legend>Características</legend><div className="radar-checks">{Object.entries(flags).map(([name,label])=>{const key=name as keyof typeof flags;return <label key={name}><input type="checkbox" checked={filters[key]} onChange={e=>change(key,e.target.checked)}/>{label}</label>;})}</div></fieldset>
         <div className="radar-actions"><button type="button" onClick={()=>{setFilters(defaultFilters);setLimit(24);}}>Limpar filtros</button></div>
@@ -132,10 +160,10 @@ export function Radar({events,favoriteIds,settings,submissions,today,admin}:{eve
     </section>
     {!view&&status}
     <div className="radar-head"><p role="status">{visible.length} {visible.length===1?"evento encontrado":"eventos encontrados"}</p><div className="radar-actions">
-      <label>Ordenar por<select value={filters.order} onChange={e=>change("order",e.target.value as Filters["order"])}>{Object.entries(orderNames).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
+      {nearby?<p>Mais próximos primeiro</p>:<label>Ordenar por<select value={filters.order} onChange={e=>change("order",e.target.value as Filters["order"])}>{Object.entries(orderNames).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>}
       <button type="button" aria-pressed={mode==="cards"} onClick={()=>setMode("cards")}>Cards</button><button type="button" aria-pressed={mode==="list"} onClick={()=>setMode("list")}>Lista</button>
     </div></div>
-    {visible.length===0?<section className="radar-panel radar-empty"><RadarIcon size={34}/><h2>Nenhum evento nesta seleção</h2><p>{events.length?"Ajuste os filtros para ampliar a pesquisa.":"O catálogo recebe anúncios com fonte verificável após revisão."}</p></section>:
+    {visible.length===0?<section className="radar-panel radar-empty"><RadarIcon size={34}/><h2>{nearby?"Nenhum evento sugerido por enquanto":"Nenhum evento nesta seleção"}</h2><p>{nearby?(origin?"As sugestões mostram próximos eventos do catálogo com coordenadas disponíveis. Você pode ampliar a busca em Explorar eventos.":"Defina a localização principal ou use sua posição atual para ver as sugestões."):(events.length?"Ajuste os filtros para ampliar a pesquisa.":"O catálogo recebe anúncios com fonte verificável após revisão.")}</p></section>:
       <div className={mode==="cards"?"radar-grid":"radar-list"}>{visible.slice(0,limit).map(({event:item,km,recent,favorite,soon})=><article className="radar-panel radar-card" key={item.id}>
         <div className="radar-head"><span className="radar-tag">{item.sport}</span><button type="button" className="icon-button" disabled={busy} aria-label={favorite?"Remover favorito":"Favoritar"} aria-pressed={favorite} onClick={()=>void task(()=>favoriteEvent(item.id,!favorite))}><Heart size={18} fill={favorite?"currentColor":"none"}/></button></div>
         <h2>{item.title}</h2><p>{date(item.event_date)} · {item.city}/{item.state}</p>

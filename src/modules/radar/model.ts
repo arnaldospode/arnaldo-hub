@@ -75,3 +75,11 @@ export function selectEvents(events:RadarEvent[],filters:Filters,settings:Settin
     }
   });
 }
+
+export const suggestionRadius = 100;
+
+export function suggestEvents(events:RadarEvent[],filters:Filters,settings:Settings,favorites:Set<string>,today:string){
+  if(!settings.origin)return [];
+  const eligible=events.filter(event=>event.confidence!=="adiado"&&event.confidence!=="cancelado");
+  return selectEvents(eligible,{...filters,radius:suggestionRadius,order:"distance"},settings,favorites,today);
+}
