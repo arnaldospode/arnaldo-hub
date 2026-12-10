@@ -38,3 +38,24 @@ Premissas: 20 feeds oficiais, duas leituras por dia durante 30 dias, cada anúnc
 | 1.000 | 1.200 | 6.000 | 2.000 | R$ 0 |
 
 Esse valor pressupõe capacidade disponível na infraestrutura atual e exclui a assinatura existente. O custo futuro é a soma do excedente de cada franquia multiplicado pela tarifa contratada, acrescido do valor fixo do plano. Um limite piloto de 100 buscas web e 100 geocodificações por mês, compartilhado entre todos os usuários, mantém o orçamento previsível. Confirme preços e termos vigentes antes da configuração. Nenhum serviço pago foi ativado.
+
+## Busca diária e publicação automática
+
+O workflow **Atualizar catálogo do Radar** consulta fontes oficiais autorizadas com eventos estruturados em JSON-LD (`SportsEvent` ou `Event`), diariamente por volta de **07h23 de Brasília**. No piloto, aceita apenas anúncios no RS das três modalidades configuradas. É uma coleta de fontes selecionadas, sem uma API de busca geral. Novos anúncios elegíveis são publicados; anúncios ambíguos, fora do escopo ou sem data verificável são ignorados. Para entrar em **Eventos sugeridos**, o anúncio precisa trazer as coordenadas na fonte. O importador não estima a posição. O agendamento do GitHub pode sofrer atrasos.
+
+1. Execute o arquivo integral `supabase/migrations/20261210000006_radar_source_import.sql` no **SQL Editor** do Supabase.
+2. Crie e confirme uma conta de serviço em **Authentication → Users**. Use uma senha exclusiva e forte. Conceda somente a permissão do publicador no Radar. Substitua o UUID pelo da conta de serviço.
+
+   ```sql
+   update auth.users
+   set raw_app_meta_data =
+     (coalesce(raw_app_meta_data, '{}'::jsonb) - 'hub_access' - 'radar_admin')
+     || '{"radar_publisher": true}'::jsonb
+   where id = 'UUID_DA_CONTA_DE_SERVICO'::uuid;
+   ```
+
+3. No GitHub, em **Settings → Secrets and variables → Actions → Secrets**, guarde `RADAR_PUBLISHER_EMAIL` e `RADAR_PUBLISHER_PASSWORD`. Em **Variables**, cadastre `RADAR_SUPABASE_URL` e `RADAR_SUPABASE_PUBLISHABLE_KEY` com os mesmos valores públicos da aplicação.
+4. Em **Variables**, cadastre `RADAR_SOURCES_JSON` com uma lista de páginas HTTPS oficiais que autorizem a reutilização de anúncios e publiquem eventos com JSON-LD. Cada item tem `key` (identificador fixo), `url` (página oficial) e `sport` (um de `Corrida de rua`, `Futebol de campo`, `Futsal`). Se uma página reunir esportes diferentes, cadastre apenas páginas separadas por modalidade. Use a URL final, pois o importador recusa redirecionamentos.
+5. Em **Actions → Atualizar catálogo do Radar → Run workflow**, mantenha **Consultar fontes sem publicar** marcado. Confira os totais antes de executar com a opção desmarcada. A partir da configuração das fontes, as execuções agendadas publicam automaticamente.
+
+A conta de serviço não usa chave administrativa. Ela somente chama a função de importação. O importador limita os lotes, evita duplicatas e preserva anúncios manuais. Um adiamento ou cancelamento altera somente anúncio importado anteriormente pela mesma fonte e URL. Para pausar, desative o workflow ou remova `RADAR_SOURCES_JSON`. Nenhum serviço pago é exigido. O uso do GitHub Actions depende da cota disponível no repositório.
