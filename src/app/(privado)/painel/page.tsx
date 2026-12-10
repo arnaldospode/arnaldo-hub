@@ -20,7 +20,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <div className="hero-copy">
           <span className="hero-label"><Sparkles size={15} /> Seu espaço de trabalho</span>
           <h1>{firstName ? `Olá, ${firstName}!` : "Bem-vindo ao Hub."}</h1>
-          <p>Sua central de ferramentas pessoais e profissionais.</p>
+          <p>Suas ferramentas de fotografia esportiva em um só lugar.</p>
         </div>
         <HubArt />
       </section>

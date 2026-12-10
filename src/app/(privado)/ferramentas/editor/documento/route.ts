@@ -1,3 +1,5 @@
+import theme from "@/app/theme.css?raw";
+import interfaceStyles from "@/modules/editor/interface.css?raw";
 import { getUser } from "@/lib/auth";
 import html from "@/modules/editor/EDITOR.html";
 
@@ -11,7 +13,9 @@ export async function GET() {
     });
   }
 
-  return new Response(html, {
+  const styledHtml = html.replace("</style>", () => `</style><style>${theme}
+${interfaceStyles}</style>`);
+  return new Response(styledHtml, {
     headers: {
       ...headers,
       "Content-Type": "text/html; charset=utf-8",

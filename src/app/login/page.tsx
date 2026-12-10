@@ -26,8 +26,8 @@ export default async function LoginPage() {
       </section>
       <aside className="login-showcase">
         <div className="showcase-copy">
-          <h2>Suas ferramentas.<br /><em>Em um só lugar.</em></h2>
-          <p>Sua central de ferramentas pessoais e profissionais.</p>
+          <h2>Seu trabalho.<br /><em>Em foco.</em></h2>
+          <p>Seu espaço de trabalho para fotografia esportiva.</p>
         </div>
         <HubArt />
       </aside>

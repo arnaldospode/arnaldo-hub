@@ -1,0 +1,56 @@
+body {
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+header,
+details {
+  border-color: var(--line);
+}
+
+header {
+  letter-spacing: .075em;
+}
+
+aside {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+label,
+small {
+  color: var(--muted);
+}
+
+input,
+select {
+  background: var(--canvas);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+input[type="range"] {
+  accent-color: var(--electric);
+}
+
+button {
+  background: var(--electric);
+  color: var(--electric-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+canvas {
+  box-shadow: none;
+  outline: 1px solid var(--line);
+}
+
+@media (max-width: 760px) {
+  main > section {
+    background: var(--canvas);
+  }
+}

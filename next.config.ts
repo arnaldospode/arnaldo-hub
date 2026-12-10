@@ -12,6 +12,11 @@ const config: NextConfig = {
   poweredByHeader: false,
   turbopack: {
     rules: {
+      "*.css": {
+        condition: { query: "?raw" },
+        loaders: ["./scripts/import-text.cjs"],
+        as: "*.js",
+      },
       "EDITOR.html": { loaders: ["./scripts/import-text.cjs"], as: "*.js" },
     },
   },

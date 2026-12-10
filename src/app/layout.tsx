@@ -13,7 +13,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <head>
         <script dangerouslySetInnerHTML={{ __html: `try {
           const theme = localStorage.getItem("arnaldo-theme");
-          document.documentElement.dataset.theme = theme === "dark" || (theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+          document.documentElement.dataset.theme = theme === "light" ? "light" : "dark";
         } catch {}` }} />
       </head>
       <body>{children}</body>

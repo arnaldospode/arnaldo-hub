@@ -1,0 +1,26 @@
+:root {
+  color-scheme: dark;
+  --electric: #d4fa52;
+  --electric-ink: #000;
+  --photo-text: #f5f5f5;
+  --canvas: #121212;
+  --surface: #1c1c1c;
+  --line: #2a2a2a;
+  --muted: #a1a1aa;
+  --ink: var(--photo-text);
+  --accent: var(--electric);
+  --accent-soft: color-mix(in srgb, var(--accent) 9%, var(--surface));
+  --hover: color-mix(in srgb, var(--ink) 7%, var(--surface));
+  --photo-backdrop: #101010;
+  --scrim: rgb(0 0 0 / 70%);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --canvas: #f2f3ee;
+  --surface: #fafbf7;
+  --line: #d8dbd0;
+  --muted: #52564d;
+  --ink: #171a13;
+  --accent: #435e0c;
+}
