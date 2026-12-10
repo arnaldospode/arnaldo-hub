@@ -85,3 +85,9 @@ Para habilitar a personalização de cores, aplique também [20261210000001_cale
 Para atualizar um banco que já tem o Calendário e as cores, execute [20261210000002_calendar_workflow.sql](supabase/migrations/20261210000002_calendar_workflow.sql) no **SQL Editor** antes de publicar o Calendário ampliado. A migração preserva as linhas existentes. O status antigo “Realizado” aparece como “Fotografado” na nova interface.
 
 No resumo, “Pendentes” são as etapas anteriores à publicação. “Publicados” inclui eventos finalizados. As receitas do resumo são líquidas de comissões. As despesas excluem comissões, e o lucro é a receita após comissões menos as despesas. Os lembretes aparecem no Calendário com até sete dias de antecedência e seguem o horário de Brasília.
+
+## Ativar o Estúdio de Artes
+
+Antes de publicar a versão com o estúdio, execute [20261210000003_art_studio.sql](supabase/migrations/20261210000003_art_studio.sql) uma vez no **SQL Editor** do projeto Supabase do Hub. A migração cria as tabelas de projetos, biblioteca e identidade visual, o bucket privado `art-studio` e as políticas de acesso por conta autorizada. Use as mesmas variáveis Supabase já configuradas no deploy.
+
+O estúdio salva a composição editável em JSON e mantém imagens separadas no armazenamento privado. O Editor de Stories original fica disponível no próprio módulo.

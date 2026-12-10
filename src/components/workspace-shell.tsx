@@ -27,14 +27,14 @@ export function WorkspaceShell({ email, name, children }: { email: string; name:
     return () => desktop.removeEventListener("change", closeOnDesktop);
   }, []);
 
-  function navigation(onNavigate?: () => void) {
+  function navigation() {
     return (
       <>
-        <Link className="sidebar-brand" href={dashboard.href} aria-label="Arnaldo Hub — visão geral" onClick={onNavigate}><Brand /></Link>
+        <Link className="sidebar-brand" href={dashboard.href} aria-label="Arnaldo Hub — visão geral"><Brand /></Link>
         <nav aria-label="Navegação principal" className="workspace-nav">
           <p className="nav-heading">Ferramentas</p>
           {modules.map(({ title, href, icon: Icon }) => (
-            <Link key={href} className="nav-link" href={href} aria-current={pathname === href ? "page" : undefined} title={title} onClick={onNavigate}>
+            <Link key={href} className="nav-link" href={href} aria-current={pathname === href ? "page" : undefined} title={title}>
               <Icon size={19} /><span>{title}</span>
             </Link>
           ))}
@@ -58,9 +58,11 @@ export function WorkspaceShell({ email, name, children }: { email: string; name:
       <dialog className="mobile-sidebar" ref={mobileMenu} aria-label="Menu do Arnaldo Hub" onClick={(event) => {
         if (event.target === event.currentTarget) mobileMenu.current?.close();
       }}>
-        <div className="mobile-sidebar-body">
+        <div className="mobile-sidebar-body" onClick={event => {
+          if (event.target instanceof Element && event.target.closest("a")) mobileMenu.current?.close();
+        }}>
           <button className="icon-button mobile-close" type="button" aria-label="Fechar menu" onClick={() => mobileMenu.current?.close()}><X size={19} /></button>
-          {navigation(() => mobileMenu.current?.close())}
+          {navigation()}
         </div>
       </dialog>
       <div className="workspace-main">

@@ -20,9 +20,12 @@ const config: NextConfig = {
       "EDITOR.html": { loaders: ["./scripts/import-text.cjs"], as: "*.js" },
     },
   },
-  ...(forwardedOrigin && {
-    experimental: { serverActions: { allowedOrigins: [forwardedOrigin.toLowerCase()] } },
-  }),
+  experimental: {
+    serverActions: {
+      bodySizeLimit: "3mb",
+      ...(forwardedOrigin && { allowedOrigins: [forwardedOrigin.toLowerCase()] }),
+    },
+  },
 };
 
 if (process.env.NODE_ENV === "development") initOpenNextCloudflareForDev();
