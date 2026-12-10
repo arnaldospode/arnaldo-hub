@@ -34,7 +34,7 @@ O Hub consulta o usuário no servidor e exige essa autorização em cada página
 
 ## Banco de dados
 
-A migração de [schema interno](supabase/migrations/20261209000000_private_schema.sql) prepara `hub_private` para dados internos. Aplique a migração no SQL Editor ou com `supabase db push` após vincular o projeto ao CLI. Mantenha esse schema fora de **Exposed schemas** da Data API. Nesta versão, o Supabase armazena as contas, e o Hub ainda não grava dados das ferramentas.
+A migração de [schema interno](supabase/migrations/20261209000000_private_schema.sql) prepara `hub_private` para dados internos. Aplique a migração no SQL Editor ou com `supabase db push` após vincular o projeto ao CLI. Mantenha esse schema fora de **Exposed schemas** da Data API. O Calendário usa uma tabela própria com RLS, descrita abaixo.
 
 Para tabelas de módulos que precisarem da Data API, habilite RLS, mantenha o papel `anon` sem privilégios e mantenha os objetos associados ao UUID do proprietário. Conceda ao papel `authenticated` apenas as operações necessárias. Em políticas de leitura e exclusão use `USING`. Para inserções use `WITH CHECK` e, para alterações, aplique as duas cláusulas. A condição de exemplo abaixo combina identidade e autorização do Hub.
 
@@ -72,3 +72,10 @@ Se a máquina local depende de um proxy para alcançar o Supabase, rode o build 
 3. Adicione migrações em `supabase/migrations/` conforme o módulo passar a gravar dados.
 
 O arquivo [EDITOR.html](src/modules/editor/EDITOR.html) contém os estilos, scripts e imagens originais. O Next.js o importa como texto no build. A rota `/ferramentas/editor/documento` verifica o acesso do usuário antes de entregar o HTML sem cache. A página exibe o documento em um iframe isolado, com scripts locais e exportação PNG habilitados. As fotos selecionadas ficam no navegador.
+
+
+## Ativar o Calendário no Supabase
+
+No projeto Supabase configurado no Hub, abra **SQL Editor → New query** e execute o conteúdo de [20261210000000_calendar_events.sql](supabase/migrations/20261210000000_calendar_events.sql) uma vez. Essa migração cria a tabela de eventos e as políticas de isolamento por conta. Os valores monetários são armazenados em centavos. Se usar o Supabase CLI com o projeto vinculado, você também pode aplicar as migrações com `supabase db push`.
+
+A aplicação usa as mesmas variáveis da implantação existente. Cada conta já autorizada no Hub pode acessar apenas os próprios eventos.

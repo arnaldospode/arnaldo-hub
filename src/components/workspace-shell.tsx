@@ -3,13 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { LogOut, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { signOut } from "@/app/login/actions";
 import { tools } from "@/modules/tools";
 import { Brand } from "./brand";
 import { ThemeToggle } from "./theme-toggle";
 
-const dashboard = { title: "Visão geral", href: "/painel", icon: LayoutDashboard };
+const dashboard = { title: "Visão geral", href: "/painel" };
 const modules = Object.values(tools);
 
 export function WorkspaceShell({ email, name, children }: { email: string; name: string; children: React.ReactNode }) {
@@ -30,12 +30,8 @@ export function WorkspaceShell({ email, name, children }: { email: string; name:
   function navigation(onNavigate?: () => void) {
     return (
       <>
-        <div className="sidebar-brand"><Brand /></div>
+        <Link className="sidebar-brand" href={dashboard.href} aria-label="Arnaldo Hub — visão geral" onClick={onNavigate}><Brand /></Link>
         <nav aria-label="Navegação principal" className="workspace-nav">
-          <p className="nav-heading">Espaço de trabalho</p>
-          <Link className="nav-link" href={dashboard.href} aria-current={pathname === dashboard.href ? "page" : undefined} title={dashboard.title} onClick={onNavigate}>
-            <dashboard.icon size={19} /><span>{dashboard.title}</span>
-          </Link>
           <p className="nav-heading">Ferramentas</p>
           {modules.map(({ title, href, icon: Icon }) => (
             <Link key={href} className="nav-link" href={href} aria-current={pathname === href ? "page" : undefined} title={title} onClick={onNavigate}>
