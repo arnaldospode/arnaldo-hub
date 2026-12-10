@@ -1,4 +1,4 @@
-import { CalendarDays, Palette, Wallet } from "lucide-react";
+import { CalendarDays, Palette, Radar, Wallet } from "lucide-react";
 
 export const tools = {
   editor: {
@@ -13,6 +13,13 @@ export const tools = {
     description: "Organize seus eventos esportivos e acompanhe ganhos e despesas.",
     href: "/ferramentas/calendario",
     icon: CalendarDays,
+    status: "Disponível",
+  },
+  radar: {
+    title: "Radar de Eventos",
+    description: "Descubra eventos esportivos e planeje novas coberturas.",
+    href: "/ferramentas/radar",
+    icon: Radar,
     status: "Disponível",
   },
   finance: {

@@ -14,7 +14,7 @@ import { eventResult, money, statuses, type CalendarEvent } from "./model";
 
 const weekdays = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 
-export function Calendar({ selected, view, today, clock, events, loadError, initialEvent }: {
+export function Calendar({ selected, view, today, clock, events, loadError, initialEvent, initialSection = 1 }: {
   selected: string;
   view: CalendarView;
   today: string;
@@ -22,10 +22,11 @@ export function Calendar({ selected, view, today, clock, events, loadError, init
   clock: string;
   loadError: boolean;
   initialEvent?: CalendarEvent;
+  initialSection?: number;
 }) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
-  const [draft, setDraft] = useState<{ date: string; event?: CalendarEvent; duplicate?: boolean; section?: number } | null>(() => initialEvent ? { date: initialEvent.event_date, event: initialEvent, section: 1 } : null);
+  const [draft, setDraft] = useState<{ date: string; event?: CalendarEvent; duplicate?: boolean; section?: number } | null>(() => initialEvent ? { date: initialEvent.event_date, event: initialEvent, section: initialSection } : null);
   const [filters, setFilters] = useState(emptyFilters);
   const [now, setNow] = useState(clock);
   const [notice, setNotice] = useState("");
