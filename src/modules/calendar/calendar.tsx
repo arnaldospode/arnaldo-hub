@@ -4,16 +4,15 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowDownLeft, ArrowUpRight, Bell, Camera, CalendarDays, CircleCheck, Clock3, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Plus, Wallet } from "lucide-react";
-import { calendarUrl, dateKey, monthStart, prettyDate, shiftDays, shiftMonths, views, weekStart, type CalendarView } from "./dates";
+import { calendarUrl, dateKey, monthStart, parseDate, prettyDate, shiftDays, shiftMonths, views, weekStart, type CalendarView } from "./dates";
 import { normalizeEventColor } from "./colors";
 import { localClock, reminderKinds, reminderTime } from "./workflow";
+import { CalendarFilters } from "./calendar-filters";
+import { emptyFilters, matchingEvents, viewRange, withinRange, type DateRange, type Period } from "./filters";
 import { EventForm } from "./event-form";
 import { eventResult, money, statuses, type CalendarEvent } from "./model";
 
 const weekdays = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
-
-const filterFields = { sport: "Modalidade", platform: "Plataforma", status: "Status", color: "Cor", city: "Cidade" } as const;
-const emptyFilters = { sport: "", platform: "", status: "", color: "", city: "", from: "", until: "" };
 
 export function Calendar({ selected, view, today, clock, events, loadError }: {
   selected: string;
@@ -34,21 +33,18 @@ export function Calendar({ selected, view, today, clock, events, loadError }: {
   const first = view === "semana" ? weekStart(date) : weekStart(monthStart(date));
   const last = shiftDays(first, 6);
   const days = Array.from({ length: view === "semana" ? 7 : 42 }, (_, index) => dateKey(shiftDays(first, index)));
-  const invalidPeriod = Boolean(filters.from && filters.until && filters.from > filters.until);
   const customPeriod = Boolean(filters.from || filters.until);
-  const matchesPeriod = (event: CalendarEvent) => !invalidPeriod &&
-    (!filters.from || event.event_date >= filters.from) && (!filters.until || event.event_date <= filters.until);
-  const matching = events.filter(event => Object.keys(filterFields).every(name => {
-    const key = name as keyof typeof filterFields;
-    return !filters[key] || (event[key] ?? "padrao") === filters[key];
-  }));
+  const visibleRange = viewRange(date, view);
+  const activeRange = customPeriod ? filters : visibleRange;
+  const matching = matchingEvents(events, filters);
+  const period = matching.filter(event => withinRange(event.event_date, activeRange));
+  const shown = view === "lista" ? period : period.filter(event => withinRange(event.event_date, visibleRange));
   const byDay = new Map<string, CalendarEvent[]>();
-  for (const event of matching.filter(matchesPeriod)) {
+  for (const event of shown) {
     const group = byDay.get(event.event_date) ?? [];
     group.push(event);
     byDay.set(event.event_date, group);
   }
-  const period = matching.filter(event => customPeriod ? matchesPeriod(event) : event.event_date.startsWith(month));
   const totals = period.reduce((sum, event) => {
     const result = eventResult(event);
     return {
@@ -59,7 +55,7 @@ export function Calendar({ selected, view, today, clock, events, loadError }: {
     };
   }, { pending: 0, published: 0, revenue: 0, expenses: 0, profit: 0, sold: 0 });
   const cards = [
-    { label: customPeriod ? "Total de eventos" : "Eventos do mês", value: String(period.length), icon: CalendarDays },
+    { label: "Eventos encontrados", value: String(period.length), icon: CalendarDays },
     { label: "Pendentes", value: String(totals.pending), icon: Clock3 },
     { label: "Publicados", value: String(totals.published), icon: CircleCheck },
     { label: "Receitas após comissões", value: money(totals.revenue), icon: ArrowUpRight },
@@ -68,7 +64,7 @@ export function Calendar({ selected, view, today, clock, events, loadError }: {
     { label: "Fotos vendidas", value: String(totals.sold), icon: Camera },
     { label: "Média de lucro por evento", value: period.length ? money(totals.profit / period.length) : "—", icon: Wallet },
   ];
-  const upcoming = matching.filter(event => matchesPeriod(event) && event.event_date >= today && ["planejado", "confirmado"].includes(event.status)).slice(0, 6);
+  const upcoming = matching.filter(event => (!customPeriod || withinRange(event.event_date, filters)) && event.event_date >= today && ["planejado", "confirmado"].includes(event.status)).slice(0, 6);
   const notificationLimit = dateKey(shiftDays(new Date(now.slice(0, 10) + "T00:00:00Z"), 7));
   const notifications = events.flatMap(event => event.status === "cancelado" ? [] :
     (event.workflow.reminders ?? []).flatMap(reminder => {
@@ -126,6 +122,22 @@ export function Calendar({ selected, view, today, clock, events, loadError }: {
     );
   }
 
+  function changePeriod(range: DateRange, preset?: Period) {
+    if ((range.from && !parseDate(range.from)) || (range.until && !parseDate(range.until))) return;
+    setFilters(current => ({ ...current, ...range }));
+    if ((!range.from && !range.until) || (range.from && range.until && range.from > range.until)) return;
+
+    let target = selected;
+    if (preset === "hoje" || preset === "semana" || preset === "mes") target = today;
+    else if (preset === "proximo") target = range.from;
+    else if (preset === "anteriores") {
+      target = matching.findLast(event => event.event_date <= range.until)?.event_date ?? range.until;
+    } else if (!withinRange(target, range)) {
+      target = range.from && target < range.from ? range.from : range.until;
+    }
+    if (target !== selected) router.push(calendarUrl(new Date(target + "T00:00:00Z"), view), { scroll: false });
+  }
+
   function navigation(amount: number) {
     return view === "semana" ? shiftDays(date, amount * 7) : shiftMonths(date, amount);
   }
@@ -133,30 +145,15 @@ export function Calendar({ selected, view, today, clock, events, loadError }: {
   return (
     <section className="calendar-page">
       <header className="cal-heading">
-        <div><h1>Calendário</h1><p>Organize suas coberturas e acompanhe os resultados do mês.</p></div>
+        <div><h1>Calendário</h1><p>Organize suas coberturas e acompanhe os resultados do período.</p></div>
         <button type="button" className="primary-button cal-new" disabled={loadError} onClick={() => open(selected)}><Plus size={18} /> Novo evento</button>
       </header>
 
       {notice && <p className="cal-notice" role="status">{notice}</p>}
       {loadError && <p className="form-error" role="alert">Não foi possível carregar o calendário. <button type="button" className="cal-retry" onClick={() => router.refresh()}>Tentar novamente</button></p>}
 
-      {!loadError && <details className="cal-panel cal-filters">
-        <summary>Filtros do calendário</summary>
-        <div className="cal-filter-grid">
-          <label>De<input type="date" value={filters.from} onChange={e => setFilters({ ...filters, from: e.target.value })} /></label>
-          <label>Até<input type="date" value={filters.until} onChange={e => setFilters({ ...filters, until: e.target.value })} /></label>
-          {Object.entries(filterFields).map(([name, label]) => {
-            const key = name as keyof typeof filterFields;
-            const values = key === "status" ? Object.keys(statuses) : [...new Set(events.map(event => event[key] ?? "padrao").filter(Boolean))].sort();
-            return <label key={name}>{label}<select aria-label={label} value={filters[key]} onChange={e => setFilters({ ...filters, [key]: e.target.value })}>
-              <option value="">Todas as opções</option>
-              {values.map(value => <option key={value} value={value}>{key === "status" ? statuses[value as keyof typeof statuses] : value === "padrao" ? "Cor padrão" : value}</option>)}
-            </select></label>;
-          })}
-          <button type="button" className="cal-button" onClick={() => setFilters(emptyFilters)}>Limpar filtros</button>
-        </div>
-        {invalidPeriod && <p className="form-error" role="alert">A data final deve ser igual ou posterior à data inicial.</p>}
-      </details>}
+      {!loadError && <CalendarFilters filters={filters} events={events} today={today}
+        count={period.length} visibleCount={shown.length} onChange={setFilters} onPeriod={changePeriod} />}
 
       {!loadError && <div className="cal-metrics">
         {cards.map(({ label, value, icon: Icon }) => <div className="cal-metric" key={label}>
@@ -185,7 +182,7 @@ export function Calendar({ selected, view, today, clock, events, loadError }: {
           </div>
 
           {!loadError && (view === "lista" ? (
-            <div className="cal-event-list">{period.length ? period.map(event => eventRow(event)) : <p>{customPeriod ? "Nenhum evento neste período." : "Nenhum evento neste mês."}</p>}</div>
+            <div className="cal-event-list">{shown.length ? shown.map(event => eventRow(event)) : <p>Nenhum evento neste período.</p>}</div>
           ) : (
             <div className={`cal-grid cal-grid-${view}`}>
               {weekdays.map(day => <span className="cal-weekday" key={day}>{day}</span>)}
