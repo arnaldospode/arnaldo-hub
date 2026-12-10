@@ -80,7 +80,12 @@ export function validateWorkflow(raw: unknown): Workflow | null {
     if (!Object.hasOwn(performanceFields, key) || !bounded(value, 2147483647, !["coverage", "editing", "travel"].includes(key))) return null;
     checkedPerformance[key as keyof Performance] = value;
   }
-  return { tasks: checkedTasks, links: checkedLinks, reminders: checkedReminders, performance: checkedPerformance };
+  return {
+    ...(raw.tasks === undefined ? {} : { tasks: checkedTasks }),
+    links: checkedLinks,
+    reminders: checkedReminders,
+    performance: checkedPerformance,
+  };
 }
 
 export function reminderTime(reminder: Reminder, date: string, time: string | null) {
