@@ -21,7 +21,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const from = view === "lista" ? first : [first, dateKey(gridStart)].sort()[0];
   const until = view === "lista" ? nextMonth : [nextMonth, dateKey(gridEnd)].sort()[1];
   const supabase = await createSupabase();
-  const columns = "id,title,sport,event_date,event_time,city,venue,platform,status,notes,earnings,fuel,food,lodging,extras";
+  const columns = "id,title,sport,event_date,event_time,city,venue,platform,status,color,notes,earnings,fuel,food,lodging,extras";
   const query = () => supabase.from("calendar_events").select(columns).eq("user_id", user.id)
     .order("event_date").order("event_time", { nullsFirst: false }).order("id");
 

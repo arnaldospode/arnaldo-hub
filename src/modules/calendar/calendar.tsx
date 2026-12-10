@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowDownLeft, ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Plus, Wallet } from "lucide-react";
 import { calendarUrl, dateKey, monthStart, prettyDate, shiftDays, shiftMonths, views, weekStart, type CalendarView } from "./dates";
+import { normalizeEventColor } from "./colors";
 import { EventForm } from "./event-form";
 import { money, statuses, totalExpenses, type CalendarEvent } from "./model";
 
@@ -69,6 +70,7 @@ export function Calendar({ selected, view, today, events, upcoming, loadError }:
 
   function eventRow(event: CalendarEvent, compact = false) {
     const when = prettyDate(event.event_date, { day: "2-digit", month: "short" });
+    const color = event.color ? normalizeEventColor(event.color) : null;
     return (
       <button
         type="button" key={event.id}
@@ -76,7 +78,8 @@ export function Calendar({ selected, view, today, events, upcoming, loadError }:
         title={`${event.title} · ${statuses[event.status]}`}
         onClick={() => open(event.event_date, event)}
       >
-        <span className="cal-dot" aria-hidden="true" />
+        <span className="cal-dot" aria-hidden="true" data-custom={color ? true : undefined}
+          style={color ? { backgroundColor: color } : undefined} />
         <span className="cal-event-copy"><strong>{event.title}</strong>
           {!compact && <small>{[when, event.event_time?.slice(0, 5), event.sport, event.city].filter(Boolean).join(" · ")}</small>}
         </span>

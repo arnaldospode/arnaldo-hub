@@ -17,6 +17,7 @@ export type CalendarEvent = {
   venue: string;
   platform: string;
   status: EventStatus;
+  color: string | null;
   notes: string;
   earnings: number;
   fuel: number;

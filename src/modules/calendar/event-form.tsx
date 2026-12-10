@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Plus, Trash2, X } from "lucide-react";
+import { EventColorField } from "./event-color-field";
 import { deleteEvent, saveEvent } from "./actions";
 import { money, parseMoney, statuses, type CalendarEvent } from "./model";
 
@@ -82,6 +83,7 @@ export function EventForm({ event, date, onClose, onSaved }: {
         <label>Status<select name="status" defaultValue={event?.status ?? "planejado"}>
           {Object.entries(statuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
         </select></label>
+        <EventColorField initial={event?.color} />
         <label>Observações<textarea name="notes" defaultValue={event?.notes} maxLength={3000} rows={3} /></label>
         <h3>Ganhos e gastos</h3>
         <div className="cal-form-grid">

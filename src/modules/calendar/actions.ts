@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { createSupabase } from "@/lib/supabase/server";
+import { normalizeEventColor } from "./colors";
 import { parseDate } from "./dates";
 import { parseMoney, statuses, type CalendarEvent } from "./model";
 
@@ -27,6 +28,12 @@ export async function saveEvent(form: FormData): Promise<Result> {
   const venue = value(form, "venue");
   const platform = value(form, "platform");
   const notes = value(form, "notes");
+  const colorInput = value(form, "color");
+  const color = normalizeEventColor(colorInput);
+
+  if (colorInput && !color) {
+    return { ok: false, error: "Informe um código HEX válido para a cor do evento." };
+  }
 
   if (!title || !parseDate(event_date) || !Object.hasOwn(statuses, status) || (id && !uuid.test(id))) {
     return { ok: false, error: "Informe o nome, uma data válida e o status do evento." };
@@ -59,7 +66,7 @@ export async function saveEvent(form: FormData): Promise<Result> {
 
   const supabase = await createSupabase();
   const fields = {
-    title, sport, event_date, event_time: event_time || null, city, venue, platform, status,
+    title, sport, event_date, event_time: event_time || null, city, venue, platform, status, color,
     notes, earnings, fuel, food, lodging, extras,
   };
   const operation = id

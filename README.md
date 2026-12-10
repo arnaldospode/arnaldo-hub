@@ -79,3 +79,5 @@ O arquivo [EDITOR.html](src/modules/editor/EDITOR.html) contém os estilos, scri
 No projeto Supabase configurado no Hub, abra **SQL Editor → New query** e execute o conteúdo de [20261210000000_calendar_events.sql](supabase/migrations/20261210000000_calendar_events.sql) uma vez. Essa migração cria a tabela de eventos e as políticas de isolamento por conta. Os valores monetários são armazenados em centavos. Se usar o Supabase CLI com o projeto vinculado, você também pode aplicar as migrações com `supabase db push`.
 
 A aplicação usa as mesmas variáveis da implantação existente. Cada conta já autorizada no Hub pode acessar apenas os próprios eventos.
+
+Para habilitar a personalização de cores, aplique também [20261210000001_calendar_event_color.sql](supabase/migrations/20261210000001_calendar_event_color.sql) no mesmo projeto. A migração é aditiva. Eventos sem cor personalizada usam a indicação visual do status.

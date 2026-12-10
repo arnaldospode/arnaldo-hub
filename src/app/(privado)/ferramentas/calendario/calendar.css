@@ -77,3 +77,25 @@
   .cal-mobile-weekday { display: inline; margin-inline-start: 5px; color: var(--muted); font-size: 12px; }
   .cal-day { padding-inline: 2px; min-height: 54px; }
 }
+.cal-dot[data-custom] {
+  width: 8px;
+  height: 8px;
+  outline: 1px solid var(--muted);
+  outline-offset: 1px;
+  margin-inline: 1px 2px;
+}
+.cal-color-field { min-width: 0; display: grid; gap: 8px; }
+.cal-color-field legend { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+.cal-color-palette { display: flex; flex-wrap: wrap; gap: 4px; }
+.cal-swatch { width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 7px; }
+.cal-swatch:hover { background: var(--hover); }
+.cal-swatch[aria-pressed="true"] { border-color: var(--accent); }
+.cal-swatch span { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; }
+.cal-swatch svg { background: var(--canvas); color: var(--ink); padding: 1px; border-radius: 50%; }
+.cal-color-custom { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; gap: 8px; }
+.cal-color-custom input[type="color"] { cursor: pointer; height: 38px; padding: 5px; }
+.cal-color-custom .cal-button { min-height: 38px; }
+@media (max-width: 480px) {
+  .cal-color-custom { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cal-color-custom .cal-button { justify-self: start; }
+}
