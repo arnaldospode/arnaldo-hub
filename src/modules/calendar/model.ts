@@ -31,6 +31,7 @@ export type CalendarEvent = {
   lodging: number;
   extras: Expense[];
   workflow: Workflow;
+  linkedFinance?: { earnings: number; fees: number; expenses: number };
 };
 
 const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
@@ -50,11 +51,12 @@ export function parseMoney(value: string) {
   return total <= 2147483647 ? total : null;
 }
 
-export function eventResult(event: Pick<CalendarEvent, "earnings" | "fuel" | "food" | "lodging" | "extras" | "workflow">) {
+export function eventResult(event: Pick<CalendarEvent, "earnings" | "fuel" | "food" | "lodging" | "extras" | "workflow" | "linkedFinance">) {
   const performance = event.workflow.performance ?? {};
-  const commission = performance.commission ?? 0;
-  const received = event.earnings - commission;
-  const expenses = totalExpenses(event);
+  const earnings = event.earnings + (event.linkedFinance?.earnings ?? 0);
+  const commission = (performance.commission ?? 0) + (event.linkedFinance?.fees ?? 0);
+  const received = earnings - commission;
+  const expenses = totalExpenses(event) + (event.linkedFinance?.expenses ?? 0);
   const profit = received - expenses;
   const hours = (performance.coverage ?? 0) + (performance.editing ?? 0) + (performance.travel ?? 0);
   const ratio = (value: number | undefined, denominator: number | undefined) =>
@@ -62,7 +64,7 @@ export function eventResult(event: Pick<CalendarEvent, "earnings" | "fuel" | "fo
   return {
     commission, received, expenses, profit, hours,
     profitPerHour: ratio(profit, hours),
-    ticket: ratio(event.earnings, performance.orders),
+    ticket: ratio(earnings, performance.orders),
     salesRatio: ratio(performance.sold, performance.published),
   };
 }

@@ -5,17 +5,19 @@ import { calendarToday, dateKey, parseDate, views, type CalendarView } from "@/m
 import type { CalendarEvent } from "@/modules/calendar/model";
 import { Calendar } from "@/modules/calendar/calendar";
 import { localClock, validateWorkflow } from "@/modules/calendar/workflow";
+import { linkedEventTotals } from "@/modules/finance/data";
 import "./calendar.css";
 
 export const metadata: Metadata = { title: "Calendário" };
 
-export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ data?: string; visao?: string }> }) {
+export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ data?: string; visao?: string; evento?: string }> }) {
   const user = await requireUser();
   const params = await searchParams;
   const today = calendarToday();
   const selected = parseDate(typeof params.data === "string" ? params.data : "") ?? new Date(today + "T00:00:00Z");
   const view = typeof params.visao === "string" && Object.hasOwn(views, params.visao) ? params.visao as CalendarView : "mes";
   const supabase = await createSupabase();
+  const linked = linkedEventTotals(supabase, user.id);
   const columns = "id,title,sport,event_date,event_time,city,venue,platform,status,color,notes,earnings,fuel,food,lodging,extras,workflow";
   const events: CalendarEvent[] = [];
   let error = false;
@@ -36,5 +38,8 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
     })));
     if (result.data.length < batchSize) break;
   }
-  return <Calendar selected={dateKey(selected)} view={view} today={today} clock={localClock()} events={error ? [] : events} loadError={error} />;
+  const amounts = await linked;
+  for (const event of events) event.linkedFinance = amounts.get(event.id);
+  const initialEvent = events.find(event => event.id === params.evento);
+  return <Calendar key={initialEvent?.id ?? "calendario"} initialEvent={error ? undefined : initialEvent} selected={dateKey(selected)} view={view} today={today} clock={localClock()} events={error ? [] : events} loadError={error} />;
 }

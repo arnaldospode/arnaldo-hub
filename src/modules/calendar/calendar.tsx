@@ -14,17 +14,18 @@ import { eventResult, money, statuses, type CalendarEvent } from "./model";
 
 const weekdays = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 
-export function Calendar({ selected, view, today, clock, events, loadError }: {
+export function Calendar({ selected, view, today, clock, events, loadError, initialEvent }: {
   selected: string;
   view: CalendarView;
   today: string;
   events: CalendarEvent[];
   clock: string;
   loadError: boolean;
+  initialEvent?: CalendarEvent;
 }) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
-  const [draft, setDraft] = useState<{ date: string; event?: CalendarEvent; duplicate?: boolean; section?: number } | null>(null);
+  const [draft, setDraft] = useState<{ date: string; event?: CalendarEvent; duplicate?: boolean; section?: number } | null>(() => initialEvent ? { date: initialEvent.event_date, event: initialEvent, section: 1 } : null);
   const [filters, setFilters] = useState(emptyFilters);
   const [now, setNow] = useState(clock);
   const [notice, setNotice] = useState("");

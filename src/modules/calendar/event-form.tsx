@@ -65,6 +65,7 @@ export function EventForm({ event, date, duplicate, section = 0, onDuplicate, on
     lodging: parseMoney(amounts.lodging) ?? 0,
     extras: extras.map(expense => ({ label: expense.label, amount: parseMoney(expense.amount) ?? 0 })),
     workflow: { performance },
+    linkedFinance: duplicate ? undefined : event?.linkedFinance,
   });
 
   function submit(form: FormData) {
@@ -139,6 +140,7 @@ export function EventForm({ event, date, duplicate, section = 0, onDuplicate, on
         <section className="cal-tab-content" hidden={tab !== 1} aria-label={tabs[1]}>
         <h3>Ganhos e gastos</h3>
         <p className="cal-help">Informe o faturamento bruto aqui e as comissões na aba Desempenho, uma única vez.</p>
+        {!duplicate && event?.linkedFinance && <p className="cal-help">Lançamentos vinculados pelo Financeiro incluídos no resultado: {money(event.linkedFinance.earnings - event.linkedFinance.fees)} em receitas líquidas e {money(event.linkedFinance.expenses)} em despesas.</p>}
         <div className="cal-form-grid">
           {financeFields.map(([field, label]) => <label key={field}>{label} (R$)<input name={field} inputMode="decimal" maxLength={11} placeholder="0,00" value={amounts[field]} onChange={e => setAmounts({ ...amounts, [field]: e.target.value })} /></label>)}
         </div>
