@@ -5,7 +5,7 @@ import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
 import { signIn } from "./actions";
 
 export function LoginForm() {
-  const [error, action, pending] = useActionState(signIn, "");
+  const [state, action, pending] = useActionState(signIn, { message: "" });
   const [visible, setVisible] = useState(false);
 
   return (
@@ -25,7 +25,10 @@ export function LoginForm() {
         </button>
       </div>
 
-      {error && <p className="form-error" role="alert">{error}</p>}
+      {state.message && <div className="form-error" role="alert">
+        <p>{state.message}</p>
+        {state.diagnostic && <p>Diagnóstico Sandbox · servidor respondeu · {state.diagnostic}</p>}
+      </div>}
       <button className="primary-button" disabled={pending} type="submit">
         {pending ? "Entrando…" : "Entrar no Hub"} <ArrowRight size={18} aria-hidden="true" />
       </button>

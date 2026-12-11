@@ -7,11 +7,13 @@ import { HubArt } from "@/components/hub-art";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { getUser } from "@/lib/auth";
 import { LoginForm } from "./login-form";
+import { loginSandbox } from "./sandbox-diagnostics";
 
 export const metadata: Metadata = { title: "Entrar", alternates: { canonical: "/login" } };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ senha?: string }> }) {
-  if (await getUser()) redirect("/painel");
+  const sandbox = loginSandbox();
+  if ((!sandbox || (sandbox.configured && !sandbox.productionTarget)) && await getUser()) redirect("/painel");
 
   const { senha } = await searchParams;
 
@@ -24,6 +26,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <h1>Bem-vindo de volta.</h1>
           <p>Entre com seu e-mail e senha para acessar o Arnaldo Hub.</p>
           {senha === "alterada" && <p role="status">Senha salva. Entre com sua nova senha.</p>}
+          {sandbox && <p>Prévia Asaas Sandbox{sandbox.revision && ` · versão ${sandbox.revision}`}{sandbox.project && ` · ${sandbox.project}`}</p>}
           <LoginForm />
           <Link className="auth-link" href="/login/recuperar">Esqueci minha senha</Link>
         </div>
