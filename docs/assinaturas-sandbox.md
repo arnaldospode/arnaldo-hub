@@ -20,6 +20,8 @@ A integração usa checkout hospedado para cartão de crédito com recorrência 
 | `BILLING_TERMS_URL` | URL HTTPS dos termos da plataforma |
 | `BILLING_PRIVACY_URL` | URL HTTPS da política de privacidade da plataforma |
 
+Na branch `preview/asaas-sandbox`, com o piloto ativo, o Hub usa as páginas locais do Sandbox quando os links oficiais estão ausentes. As páginas dispensam login no Hub e seguem a proteção de acesso da prévia configurada na Vercel.
+
 5. No painel do Asaas Sandbox, em **Integrações → Webhooks**, configure o endereço `https://<preview>/api/billing/asaas` e o mesmo token da Vercel. Use eventos de checkout e cobrança, incluindo expiração, cancelamento, confirmação, recusa e estorno. Verifique se o Asaas consegue alcançar especificamente esse endpoint. O token é checado pelo servidor em cada entrega.
 6. Entre no Hub com a conta de teste, abra **Meu Perfil → Minha assinatura** e confira o teste sem cartão, checkout com cartão de teste, confirmação, renovação, recusa e cancelamento. Verifique o histórico de entregas no Asaas. O retorno do checkout sinaliza o fim da navegação. A confirmação usa a consulta à API do Asaas.
 

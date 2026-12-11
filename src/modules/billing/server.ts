@@ -18,13 +18,23 @@ export function billingDB() {
   return createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
 }
 
+export function sandboxLegalPagesEnabled() {
+  return process.env.VERCEL_ENV === "preview" &&
+    process.env.VERCEL_GIT_COMMIT_REF === "preview/asaas-sandbox" &&
+    process.env.BILLING_SANDBOX_ENABLED === "true";
+}
+
 export function legalUrls() {
   function link(value: string | undefined) {
     if (!value || !URL.canParse(value)) return null;
     const url = new URL(value);
     return url.protocol === "https:" && !url.username && !url.password ? url.href : null;
   }
-  return { terms:link(process.env.BILLING_TERMS_URL), privacy:link(process.env.BILLING_PRIVACY_URL) };
+  const sandbox = sandboxLegalPagesEnabled();
+  return {
+    terms:link(process.env.BILLING_TERMS_URL) ?? (sandbox ? "/termos-de-uso" : null),
+    privacy:link(process.env.BILLING_PRIVACY_URL) ?? (sandbox ? "/politica-de-privacidade" : null),
+  };
 }
 
 export function checkoutUrl(id: string) {
