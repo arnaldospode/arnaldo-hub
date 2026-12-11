@@ -219,3 +219,18 @@ a, button, input { -webkit-tap-highlight-color: transparent; }
 :where(.topbar-title,.nav-link,.section-heading h2) { letter-spacing: -.015em; }
 :where(.cal-heading,.fin-page-head,.radar-hero,.studio-header) p { color: var(--muted-strong); }
 .login-content > p[role=status] { padding: 9px 11px; border-radius: var(--radius-control); color: var(--success-ink); background: var(--success-soft); }
+
+.avatar { overflow: hidden; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.account-menu .account { width: 100%; cursor: pointer; list-style: none; border-radius: var(--radius-control); }
+.account-menu .account::-webkit-details-marker { display: none; }
+.account-menu .account:hover { background: var(--hover); }
+.account-menu .account-text { flex: 1; }
+.account-chevron { flex: none; color: var(--muted); }
+.account-menu[open] .account-chevron { transform: rotate(180deg); }
+.account-options { position: fixed; bottom: 68px; inset-inline-start: 12px; z-index: 10; width: min(206px, calc(100vw - 24px)); padding: 5px; border: 1px solid var(--line); background: var(--surface); border-radius: var(--radius-card); box-shadow: var(--shadow-float); }
+.account-options :is(a,button) { display: flex; align-items: center; width: 100%; text-align: start; gap: 8px; min-height: 40px; padding: 7px 9px; border-radius: var(--radius-control); color: var(--ink); font-size: .84rem; }
+.account-options :is(a,button):hover { background: var(--hover); }
+.account-options form { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 4px; }
+.account-options form button { color: var(--danger-ink); }
+.is-collapsed .desktop-sidebar .account-chevron { display: none; }

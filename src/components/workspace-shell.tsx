@@ -3,20 +3,22 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LogOut, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { ChevronUp, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Settings, ShieldCheck, UserRound, X } from "lucide-react";
 import { signOut } from "@/app/login/actions";
 import { tools } from "@/modules/tools";
+import { avatarUrl, profilePath } from "@/modules/profile/model";
+import { AccountAvatar } from "./account-avatar";
 import { Brand } from "./brand";
 import { ThemeToggle } from "./theme-toggle";
 
 const dashboard = { title: "Visão geral", href: "/painel" };
 const modules = Object.values(tools);
 
-export function WorkspaceShell({ email, name, children }: { email: string; name: string; children: React.ReactNode }) {
+export function WorkspaceShell({ email, name, avatar, children }: { email: string; name: string; avatar?: string | null; children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const mobileMenu = useRef<HTMLDialogElement>(null);
   const pathname = usePathname();
-  const currentPage = modules.find((tool) => tool.href === pathname) ?? dashboard;
+  const currentPage = pathname === profilePath ? { title:"Minha conta" } : modules.find((tool) => tool.href === pathname) ?? dashboard;
 
   useEffect(() => {
     const desktop = window.matchMedia("(min-width: 761px)");
@@ -40,13 +42,35 @@ export function WorkspaceShell({ email, name, children }: { email: string; name:
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <div className="account">
-            <span className="avatar" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>
-            <div className="account-text"><strong>{name}</strong><small title={email}>{email}</small></div>
-          </div>
-          <form action={signOut}>
-            <button type="submit" className="nav-link sign-out" title="Sair da conta" aria-label="Sair da conta"><LogOut size={18} /><span>Sair da conta</span></button>
-          </form>
+          <details className="account-menu" onKeyDown={event => {
+            if (event.key==="Escape" && event.currentTarget.open) {
+              event.stopPropagation();
+              event.preventDefault();
+              event.currentTarget.open=false;
+              event.currentTarget.querySelector("summary")?.focus();
+            }
+          }} onBlur={event=>{
+            if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open=false;
+          }}>
+            <summary className="account" aria-label={`Menu da conta de ${name}`}>
+              <AccountAvatar key={avatar??"initials"} name={name} src={avatar?avatarUrl(avatar):undefined}/>
+              <div className="account-text"><strong>{name}</strong>{email&&<small title={email}>{email}</small>}</div>
+              <ChevronUp size={15} className="account-chevron" aria-hidden="true"/>
+            </summary>
+            <div className="account-options">
+              {[
+                { href:profilePath,label:"Meu perfil",Icon:UserRound },
+                { href:profilePath+"?secao=configuracoes",label:"Configurações",Icon:Settings },
+                { href:profilePath+"?secao=seguranca",label:"Segurança da conta",Icon:ShieldCheck },
+              ].map(({href,label,Icon})=><Link key={href} href={href} onClick={event=>{
+                const menu=event.currentTarget.closest("details");
+                if(menu)menu.open=false;
+              }}><Icon size={16} aria-hidden="true"/>{label}</Link>)}
+              <form action={signOut}>
+                <button type="submit" title="Sair da conta"><LogOut size={16} aria-hidden="true"/>Sair</button>
+              </form>
+            </div>
+          </details>
         </div>
       </>
     );

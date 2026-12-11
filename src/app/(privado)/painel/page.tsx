@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { requireUser } from "@/lib/auth";
+import { accountName, readProfile } from "@/modules/profile/data";
+import { greeting } from "@/modules/profile/model";
 import { tools } from "@/modules/tools";
 
 export const metadata: Metadata = { title: "Visão geral" };
@@ -9,15 +11,15 @@ export const metadata: Metadata = { title: "Visão geral" };
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ erro?: string }> }) {
   const user = await requireUser();
   const { erro } = await searchParams;
-  const fullName: unknown = user.user_metadata?.full_name;
-  const firstName = typeof fullName === "string" ? fullName.trim().split(/\s+/)[0] : "";
+  const { profile } = await readProfile(user.id);
+  const firstName = accountName(user,profile).split(/\s+/)[0];
 
   return (
     <>
       {erro === "sair" && <p className="form-error" role="alert">Não foi possível encerrar a sessão. Tente novamente.</p>}
       <section className="dashboard-hero">
         <div className="hero-copy">
-          <h1>{firstName ? `Olá, ${firstName}!` : "Bem-vindo ao Hub."}</h1>
+          <h1>{`${greeting()}, ${firstName}!`}</h1>
           <p>Suas ferramentas de fotografia esportiva em um só lugar.</p>
         </div>
       </section>
