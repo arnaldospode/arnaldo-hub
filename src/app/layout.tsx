@@ -15,8 +15,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="pt-BR" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: `try {
-          const theme = localStorage.getItem("arnaldo-theme");
-          document.documentElement.dataset.theme = theme === "light" ? "light" : "dark";
+          const theme = localStorage.getItem("hub-color-mode");
+          document.documentElement.dataset.theme = theme === "dark" ? "dark" : "light";
         } catch {}` }} />
       </head>
       <body>{children}</body>

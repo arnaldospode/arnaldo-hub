@@ -38,9 +38,11 @@ export async function exportReport(report:Report,format:"csv"|"xlsx"|"pdf"){
   const {jsPDF}=await import("jspdf");
   const pdf=new jsPDF({orientation:"landscape"});
   const width=pdf.internal.pageSize.getWidth(),height=pdf.internal.pageSize.getHeight();
-  pdf.setFillColor(18,18,18);pdf.rect(0,0,width,38,"F");
-  pdf.setFont("helvetica","bold");pdf.setTextColor(212,250,82);pdf.setFontSize(18);pdf.text(report.title,12,16);
-  pdf.setFont("helvetica","normal");pdf.setFontSize(10);pdf.setTextColor(245,245,245);
+  const theme=getComputedStyle(document.documentElement);
+  const tone=(name:string)=>theme.getPropertyValue(name).trim();
+  pdf.setFillColor(tone("--paper-tint"));pdf.rect(0,0,width,38,"F");
+  pdf.setFont("helvetica","bold");pdf.setTextColor(tone("--primary"));pdf.setFontSize(18);pdf.text(report.title,12,16);
+  pdf.setFont("helvetica","normal");pdf.setFontSize(10);pdf.setTextColor(tone("--paper-ink"));
   pdf.text([report.brand.name||"Arnaldo Hub",`${report.range.from} a ${report.range.until}`],12,24);
   if(report.brand.logo){
     try {
@@ -55,7 +57,7 @@ export async function exportReport(report:Report,format:"csv"|"xlsx"|"pdf"){
     } catch { /* A missing logo does not prevent reporting. */ }
   }
   let y=47;
-  pdf.setTextColor(24,24,24);pdf.setFontSize(10);
+  pdf.setTextColor(tone("--paper-ink"));pdf.setFontSize(10);
   report.highlights.forEach(([label,value],index)=>{
     pdf.text(`${label}: ${value}`,12+(index%3)*(width-24)/3,y+Math.floor(index/3)*7);
   });
@@ -65,7 +67,7 @@ export async function exportReport(report:Report,format:"csv"|"xlsx"|"pdf"){
     chart.forEach((row,index)=>{
       const line=y+index*6;
       pdf.text(row.label.slice(0,28),12,line);
-      pdf.setFillColor(row.value<0?160:122,row.value<0?62:149,row.value<0?62:30);
+      pdf.setFillColor(tone(row.value<0?"--danger":"--primary"));
       pdf.rect(76,line-3,Math.abs(row.value)/max*95,3,"F");
       pdf.text(money(row.value),175,line);
     });
@@ -73,14 +75,14 @@ export async function exportReport(report:Report,format:"csv"|"xlsx"|"pdf"){
   }
   const column=(width-24)/report.columns.length;
   function header(){
-    pdf.setFillColor(230,233,222);pdf.rect(12,y-4,width-24,6,"F");pdf.setFont("helvetica","bold");
+    pdf.setFillColor(tone("--paper-line"));pdf.rect(12,y-4,width-24,6,"F");pdf.setFont("helvetica","bold");
     report.columns.forEach((label,i)=>pdf.text(label,13+i*column,y,{maxWidth:column-2}));
     pdf.setFont("helvetica","normal");y+=8;
   }
   pdf.setFontSize(report.columns.length>9?7:8);header();
   report.rows.forEach((row,index)=>{
     if(y>height-14){pdf.addPage();y=15;header();}
-    if(index%2===0){pdf.setFillColor(247,247,247);pdf.rect(12,y-4,width-24,6,"F");}
+    if(index%2===0){pdf.setFillColor(tone("--paper-tint"));pdf.rect(12,y-4,width-24,6,"F");}
     row.forEach((value,i)=>{const s=String(value);const lines=pdf.splitTextToSize(s,column-2) as string[];pdf.text(lines[0]??"",13+i*column,y);});
     y+=6;
   });

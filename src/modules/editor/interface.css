@@ -9,13 +9,16 @@ details {
 }
 
 header {
-  letter-spacing: .075em;
+  padding: 16px 24px;
+  background: var(--surface);
+  letter-spacing: .035em;
 }
 
 aside {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
 }
 
 label,
@@ -26,17 +29,18 @@ small {
 input,
 select {
   background: var(--canvas);
-  border-color: var(--line);
+  border-color: var(--control-line);
   color: var(--ink);
 }
 
 input[type="range"] {
-  accent-color: var(--electric);
+  accent-color: var(--primary);
 }
 
 button {
-  background: var(--electric);
-  color: var(--electric-ink);
+  border-radius: var(--radius-control);
+  background: var(--primary);
+  color: var(--primary-ink);
 }
 
 :focus-visible {

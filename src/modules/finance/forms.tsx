@@ -225,7 +225,7 @@ export function AccountForm({account,today,done}:{account?:Account;today:string;
     <label>Instituição<input name="institution" maxLength={140} defaultValue={account?.institution}/></label>
     <div className="fin-form-grid"><label>Saldo inicial (R$)<input name="opening" inputMode="decimal" defaultValue={inputMoney(account?.opening??0)}/></label>
       <label>Data do saldo inicial<input name="date" type="date" required defaultValue={account?.opening_date??today}/></label></div>
-    <label>Cor da conta<input name="color" type="color" defaultValue={account?.color??"#d4fa52"}/></label>
+    <label>Cor da conta<input name="color" type="color" defaultValue={account?.color??"#2563eb"}/></label>
     {error&&<p className="form-error" role="alert">{error}</p>}
     <button className="primary-button fin-primary" type="submit">Salvar conta</button>
   </fieldset></form>;

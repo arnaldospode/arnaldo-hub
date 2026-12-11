@@ -31,8 +31,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       </section>
       <aside className="login-showcase">
         <div className="showcase-copy">
-          <h2>Seu trabalho.<br /><em>Em foco.</em></h2>
-          <p>Seu espaço de trabalho para fotografia esportiva.</p>
+          <h2>Seu trabalho, em foco.</h2>
+          <p>Planeje coberturas, crie artes e acompanhe seus resultados.</p>
         </div>
         <HubArt />
       </aside>

@@ -23,10 +23,10 @@ export function EventColorField({ initial }: { initial?: string | null }) {
       </div>
       <div className="cal-color-custom">
         <label>Seletor personalizado
-          <input type="color" value={selection ?? "#d4fa52"} onChange={event => setHex(event.target.value)} />
+          <input type="color" value={selection ?? "#2563eb"} onChange={event => setHex(event.target.value)} />
         </label>
         <label>Código HEX
-          <input name="color" value={hex} maxLength={7} placeholder="#D4FA52" spellCheck={false}
+          <input name="color" value={hex} maxLength={7} placeholder="#2563EB" spellCheck={false}
             autoComplete="off" onChange={event => setHex(event.target.value)}
             pattern="#?(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})"
             title="Informe um código HEX de 3 ou 6 dígitos." />

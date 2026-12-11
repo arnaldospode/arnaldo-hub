@@ -8,7 +8,7 @@ export function ThemeToggle() {
     const theme = root.dataset.theme === "dark" ? "light" : "dark";
     root.dataset.theme = theme;
     try {
-      localStorage.setItem("arnaldo-theme", theme);
+      localStorage.setItem("hub-color-mode", theme);
     } catch {}
   }
 
