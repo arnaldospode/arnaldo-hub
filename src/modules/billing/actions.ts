@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { calendarToday } from "@/modules/calendar/dates";
-import { asaas, billingDB, checkoutUrl, isPilot, legalUrls, paymentPath } from "./server";
+import { asaas, billingDB, checkoutUrl, isPilot, legalUrls, paymentPath, sandboxLegalPagesEnabled } from "./server";
 
 function result(value: string): never {
   redirect(paymentPath+"?retorno="+value);
@@ -35,7 +35,13 @@ export async function beginCheckout() {
   const { terms, privacy } = legalUrls();
   if (!isPilot(user.id)) result("indisponivel");
   if (!terms || !privacy) result("documentos");
-  const callback = z.url({protocol:/^https$/}).safeParse(process.env.BILLING_SANDBOX_RETURN_URL);
+  const callbackUrl = z.url({protocol:/^https$/});
+  const configuredCallback = callbackUrl.safeParse(process.env.BILLING_SANDBOX_RETURN_URL);
+  const previewHost = process.env.VERCEL_BRANCH_URL;
+  const callback = !configuredCallback.success && sandboxLegalPagesEnabled() &&
+    previewHost && /^[a-z0-9-]+\.vercel\.app$/.test(previewHost)
+    ? callbackUrl.safeParse(`https://${previewHost}`)
+    : configuredCallback;
   if (!callback.success) result("url-retorno");
   if (!process.env.ASAAS_SANDBOX_API_KEY?.startsWith("$aact_hmlg_")) result("chave-asaas");
   if ((process.env.ASAAS_SANDBOX_WEBHOOK_TOKEN?.length ?? 0)<32) result("token-webhook");
