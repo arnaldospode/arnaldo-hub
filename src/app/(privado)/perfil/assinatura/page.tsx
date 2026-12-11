@@ -17,6 +17,10 @@ const messages: Record<string,string> = {
   encerrado:"Renovação cancelada no Sandbox.",
   erro:"Não foi possível concluir a operação. Consulte a situação da assinatura antes de tentar novamente.",
   indisponivel:"Operação indisponível neste ambiente.",
+  documentos:"Os links de Termos de Uso e Política de Privacidade estão indisponíveis.",
+  "url-retorno":"A variável BILLING_SANDBOX_RETURN_URL precisa conter a URL HTTPS da prévia.",
+  "chave-asaas":"A variável ASAAS_SANDBOX_API_KEY está ausente ou não tem o formato de uma chave do Asaas Sandbox.",
+  "token-webhook":"A variável ASAAS_SANDBOX_WEBHOOK_TOKEN precisa conter pelo menos 32 caracteres.",
 };
 const labels: Record<string,string> = {
   RECEIVED:"Pago",CONFIRMED:"Confirmado",PENDING:"Pendente",OVERDUE:"Vencido",REFUSED:"Recusado",REFUNDED:"Estornado",

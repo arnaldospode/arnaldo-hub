@@ -33,10 +33,12 @@ export async function startTrial() {
 export async function beginCheckout() {
   const user = await requireUser();
   const { terms, privacy } = legalUrls();
+  if (!isPilot(user.id)) result("indisponivel");
+  if (!terms || !privacy) result("documentos");
   const callback = z.url({protocol:/^https$/}).safeParse(process.env.BILLING_SANDBOX_RETURN_URL);
-  if (!isPilot(user.id) || !terms || !privacy || !callback.success ||
-      !process.env.ASAAS_SANDBOX_API_KEY?.startsWith("$aact_hmlg_") ||
-      (process.env.ASAAS_SANDBOX_WEBHOOK_TOKEN?.length ?? 0)<32) result("indisponivel");
+  if (!callback.success) result("url-retorno");
+  if (!process.env.ASAAS_SANDBOX_API_KEY?.startsWith("$aact_hmlg_")) result("chave-asaas");
+  if ((process.env.ASAAS_SANDBOX_WEBHOOK_TOKEN?.length ?? 0)<32) result("token-webhook");
   let destination: string;
   try {
     const db = billingDB();
