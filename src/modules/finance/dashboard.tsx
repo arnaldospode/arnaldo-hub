@@ -48,6 +48,7 @@ function Stat({label,value,comparison,negative,icon:Icon=CircleDollarSign}:{
 }
 
 export function Dashboard({data,range,period,regime}:{data:FinancialData;range:Range;period:Period;regime:Regime}){
+  const [chart,setChart]=useState(0);
   const now=dashboardMetrics(data,data.entries,range,regime);
   const previous=dashboardMetrics(data,data.entries,previousRange(range,period),regime);
   const old=previous.rows.length>0||previous.receivable>0||previous.payable>0;
@@ -70,23 +71,29 @@ export function Dashboard({data,range,period,regime}:{data:FinancialData;range:R
     {label:"Valores a receber",value:now.receivable,previous:previous.receivable,icon:CalendarClock},
     {label:"Valores a pagar",value:now.payable,previous:previous.payable,icon:CalendarClock},
   ];
+  const charts=[
+    {title:"Evolução mensal do faturamento",rows:monthlyBars("gross")},
+    {title:"Evolução mensal do lucro",rows:monthlyBars("profit")},
+    {title:"Receitas versus despesas",names:["Receitas","Despesas"] as [string,string],rows:monthly.map(row=>({label:ym(row.label),value:row.revenue,second:row.expenses}))},
+    {title:"Despesas por categoria",rows:rank(groupRows(now.rows.filter(row=>row.entry.kind==="despesa"),row=>row.entry.category||"Sem categoria"),"expenses")},
+    {title:"Receitas por plataforma",rows:rank(groupRows(now.rows.filter(row=>row.entry.kind==="receita"),row=>row.entry.platform||"Sem plataforma"),"revenue")},
+    {title:"Rentabilidade por modalidade",rows:rank(groupRows(now.rows.filter(row=>row.entry.sport),row=>row.entry.sport),"profit")},
+    {title:"Eventos mais lucrativos",rows:rank(groupRows(now.rows.filter(row=>row.entry.event_id),row=>e.get(row.entry.event_id!)??"Evento"),"profit")},
+    {title:"Evolução do saldo financeiro",rows:balance},
+    {title:"Comparação entre meses",names:["Período escolhido","Período anterior"] as [string,string],rows:previous.rows.length?comparison:[]},
+    {title:"Evolução anual do negócio",names:["Receita","Lucro"] as [string,string],rows:yearly.map(row=>({label:row.label,value:row.revenue,second:row.profit}))},
+  ];
   return <>
     <div className="fin-stats">
       {stats.map(item=><Stat key={item.label} label={item.label} value={money(item.value)} icon={item.icon} negative={item.value<0} comparison={old?spread(item.value,item.previous):null}/>)}
       <Stat label="Margem de lucro" value={percent(now.margin)} negative={now.margin!==null&&now.margin<0}/>
     </div>
-    <div className="fin-chart-grid">
-      <Bars title="Evolução mensal do faturamento" rows={monthlyBars("gross")}/>
-      <Bars title="Evolução mensal do lucro" rows={monthlyBars("profit")}/>
-      <Bars title="Receitas versus despesas" names={["Receitas","Despesas"]} rows={monthly.map(row=>({label:ym(row.label),value:row.revenue,second:row.expenses}))}/>
-      <Bars title="Despesas por categoria" rows={rank(groupRows(now.rows.filter(row=>row.entry.kind==="despesa"),row=>row.entry.category||"Sem categoria"),"expenses")}/>
-      <Bars title="Receitas por plataforma" rows={rank(groupRows(now.rows.filter(row=>row.entry.kind==="receita"),row=>row.entry.platform||"Sem plataforma"),"revenue")}/>
-      <Bars title="Rentabilidade por modalidade" rows={rank(groupRows(now.rows.filter(row=>row.entry.sport),row=>row.entry.sport),"profit")}/>
-      <Bars title="Eventos mais lucrativos" rows={rank(groupRows(now.rows.filter(row=>row.entry.event_id),row=>e.get(row.entry.event_id!)??"Evento"),"profit")}/>
-      <Bars title="Evolução do saldo financeiro" rows={balance}/>
-      <Bars title="Comparação entre meses" names={["Período escolhido","Período anterior"]} rows={previous.rows.length?comparison:[]}/>
-      <Bars title="Evolução anual do negócio" names={["Receita","Lucro"]} rows={yearly.map(row=>({label:row.label,value:row.revenue,second:row.profit}))}/>
-    </div>
+    <section className="fin-card">
+      <div className="fin-head"><h3>Gráficos detalhados</h3><label>Gráfico<select aria-label="Gráfico detalhado" value={chart} onChange={event=>setChart(Number(event.target.value))}>
+        {charts.map((item,index)=><option key={item.title} value={index}>{item.title}</option>)}
+      </select></label></div>
+      <Bars key={chart} {...charts[chart]}/>
+    </section>
     <section className="fin-card fin-block">
       <h3>Desempenho profissional</h3>
       <dl className="fin-summary">
@@ -98,7 +105,6 @@ export function Dashboard({data,range,period,regime}:{data:FinancialData;range:R
         ].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value??"Não informado"}</dd></div>)}
       </dl>
     </section>
-    <CashFlow data={data} range={range}/>
     <PlatformSummary data={data} range={range} regime={regime}/>
   </>;
 }
@@ -117,10 +123,10 @@ export function CashFlow({data,range}:{data:FinancialData;range:Range}){
         ["Recebimentos previstos",total.expectedIn],["Pagamentos previstos",total.expectedOut],["Saldo projetado do período",flow.ending+total.expectedIn-total.expectedOut],
       ].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{money(value as number)}</dd></div>)}
     </dl>
-    <div className="fin-scroll"><table className="fin-table">
+    <div className="fin-scroll fin-report-table"><table className="fin-table">
       <thead><tr><th>Período</th><th>Entradas realizadas</th><th>Saídas realizadas</th><th>Recebimentos previstos</th><th>Pagamentos previstos</th></tr></thead>
-      <tbody>{flow.rows.map(row=><tr key={row.date}><td>{prettyDate(row.date,{dateStyle:"short"})}</td>
-        <td>{money(row.inflow)}</td><td>{money(row.outflow)}</td><td>{money(row.expectedIn)}</td><td>{money(row.expectedOut)}</td></tr>)}</tbody>
+      <tbody>{flow.rows.map(row=><tr key={row.date}><td data-label="Período">{prettyDate(row.date,{dateStyle:"short"})}</td>
+        <td data-label="Entradas realizadas">{money(row.inflow)}</td><td data-label="Saídas realizadas">{money(row.outflow)}</td><td data-label="Recebimentos previstos">{money(row.expectedIn)}</td><td data-label="Pagamentos previstos">{money(row.expectedOut)}</td></tr>)}</tbody>
     </table></div>
     {!flow.rows.length&&<p className="fin-empty">Sem movimentos ou previsões no período.</p>}
     <h4>Projeção a partir de hoje</h4>

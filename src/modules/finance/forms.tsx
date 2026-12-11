@@ -29,11 +29,12 @@ export function EntriesForm({ data,entry,initialKind,duplicate,done }: {
   const [kind,setKind]=useState<Kind>(entry?.kind??initialKind);
   const [recurrence,setRecurrence]=useState<Recurrence>("nenhuma");
   const [count,setCount]=useState(2);
-  const [amount,setAmount]=useState(inputMoney(entry?.gross??0));
+  const [amount,setAmount]=useState(entry?inputMoney(entry.gross):"");
   const [fee,setFee]=useState(inputMoney(entry?.fee??0));
   const [feeMode,setFeeMode]=useState<"manual"|"plataforma"|"liquido">("manual");
   const [platform,setPlatform]=useState(entry?.platform??"");
   const [first,setFirst]=useState(entry?.due??data.today);
+  const [dueEdited,setDueEdited]=useState(Boolean(entry));
   const [attachment,setAttachment]=useState(duplicate?null:entry?.attachment??null);
   const [pending,setPending]=useState(false);
   const [error,setError]=useState("");
@@ -93,18 +94,26 @@ export function EntriesForm({ data,entry,initialKind,duplicate,done }: {
           {Object.entries(kinds).map(([value,label])=><option key={value} value={value}>{label}</option>)}
         </select></label>}
         <label>Descrição<input name="description" required maxLength={180} defaultValue={entry?.description}/></label>
-        {kind!=="transferencia"&&<div className="fin-form-grid">
+      </>}
+      <div className="fin-form-grid">
+        <label>{kind==="receita"?"Valor bruto (R$)":"Valor (R$)"}<input inputMode="decimal" value={amount} onChange={event=>setAmount(event.target.value)} required/></label>
+        {!projected&&<label>{kind==="transferencia"?"Data da transferência":"Data de competência"}<input name="competence" type="date" required defaultValue={duplicate?data.today:entry?.competence??data.today} onChange={event=>{if(!dueEdited)setFirst(event.target.value);}}/></label>}
+      </div>
+      {!projected&&kind==="transferencia"&&<div className="fin-form-grid">
+        <label>Conta de origem<select name="account_id" required defaultValue={entry?.account_id??""}><option value="">Selecionar</option>{data.accounts.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+        <label>Conta de destino<select name="to_account_id" required defaultValue={entry?.to_account_id??""}><option value="">Selecionar</option>{data.accounts.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+      </div>}
+      {kind==="investimento"&&<label>Data da compra<input name="purchase" type="date" required defaultValue={String(entry?.details.purchase??data.today)}/></label>}
+      <details className="fin-form-extra" open={projected}>
+      <summary>Mais opções</summary>
+      {!projected&&kind!=="transferencia"&&<div className="fin-form-grid">
           <label>Categoria<input list="fin-categories" name="category" maxLength={120} defaultValue={entry?.category}/></label>
           <datalist id="fin-categories">{categories.map(category=><option key={category} value={category}/>)}</datalist>
           <label>Subcategoria<input list="fin-subcategories" name="subcategory" maxLength={120} defaultValue={entry?.subcategory}/></label>
           <datalist id="fin-subcategories">{optionalCategories.filter(item=>item.details.parent).map(item=><option key={item.id} value={item.name}/>)}</datalist>
         </div>}
-      </>}
-      <div className="fin-form-grid">
-        <label>{kind==="receita"?"Valor bruto (R$)":"Valor (R$)"}<input inputMode="decimal" value={amount} onChange={event=>setAmount(event.target.value)} required/></label>
-        {kind==="receita"&&feeMode==="manual"&&<label>Comissões e taxas (R$)<input inputMode="decimal" value={fee} onChange={event=>setFee(event.target.value)}/></label>}
-      </div>
       {kind==="receita"&&<div className="fin-form-grid">
+        {feeMode==="manual"&&<label>Comissões e taxas (R$)<input inputMode="decimal" value={fee} onChange={event=>setFee(event.target.value)}/></label>}
         {!projected&&<label>Plataforma<input list="fin-platforms" value={platform} maxLength={120} onChange={event=>setPlatform(event.target.value)}/></label>}
         <datalist id="fin-platforms">{allPlatforms.map(item=><option key={item} value={item}/>)}</datalist>
         <label>Comissão<select aria-label="Comissão" value={feeMode} onChange={event=>setFeeMode(event.target.value as typeof feeMode)}>
@@ -114,15 +123,11 @@ export function EntriesForm({ data,entry,initialKind,duplicate,done }: {
       </div>}
       {!projected&&<>
         <div className="fin-form-grid">
-          <label>{kind==="transferencia"?"Data da transferência":"Data de competência"}<input name="competence" type="date" required defaultValue={duplicate?data.today:entry?.competence??data.today}/></label>
-          {kind!=="transferencia"&&<label>Vencimento / previsão<input type="date" value={first} onChange={event=>setFirst(event.target.value)} required/></label>}
+          {kind!=="transferencia"&&<label>Vencimento / previsão<input type="date" value={first} onChange={event=>{setFirst(event.target.value);setDueEdited(true);}}/></label>}
           {kind!=="transferencia"&&<label>Situação<select aria-label="Situação" name="state" defaultValue={duplicate?"pendente":entry?.state??"pendente"}>
             <option value="pendente">Pendente</option><option value="previsto">Previsto</option><option value="cancelado">Cancelado</option>
           </select></label>}
-          <label>{kind==="transferencia"?"Conta de origem":"Conta financeira"}<select aria-label={kind==="transferencia"?"Conta de origem":"Conta financeira"} name="account_id" required={kind==="transferencia"} defaultValue={entry?.account_id??""}>
-            <option value="">Selecionar</option>{data.accounts.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
-          </select></label>
-          {kind==="transferencia"&&<label>Conta de destino<select aria-label="Conta de destino" name="to_account_id" required defaultValue={entry?.to_account_id??""}>
+          {kind!=="transferencia"&&<label>Conta financeira<select name="account_id" defaultValue={entry?.account_id??""}>
             <option value="">Selecionar</option>{data.accounts.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
           </select></label>}
           {kind!=="transferencia"&&<><label>Forma de pagamento<input name="method" list="fin-methods" defaultValue={entry?.method} maxLength={100}/></label>
@@ -141,7 +146,6 @@ export function EntriesForm({ data,entry,initialKind,duplicate,done }: {
         </div>}
         {existing&&existing.occurrences>1&&<label className="fin-check"><input name="future" type="checkbox"/> Aplicar nesta e nas próximas ocorrências</label>}
         {kind==="investimento"&&<div className="fin-form-grid">
-          <label>Data da compra<input name="purchase" type="date" required defaultValue={String(entry?.details.purchase??data.today)}/></label>
           <label>Revenda estimada (R$)<input inputMode="decimal" name="resale" defaultValue={inputMoney(fieldNumber(entry?.details.resale))}/></label>
           <label>Garantia<input name="warranty" maxLength={120} defaultValue={String(entry?.details.warranty??"")}/></label>
           <label>Depreciação anual (%)<input name="depreciation" type="number" min={0} max={100} step=".1" defaultValue={fieldNumber(entry?.details.depreciation)}/></label>
@@ -151,6 +155,7 @@ export function EntriesForm({ data,entry,initialKind,duplicate,done }: {
         {attachment&&<div className="fin-actions"><a href={`/ferramentas/financeiro/comprovante?arquivo=${encodeURIComponent(attachment)}`}>Baixar comprovante</a>
           <button type="button" className="cal-button" onClick={()=>setAttachment(null)}>Remover vínculo</button></div>}
       </>}
+      </details>
       {error&&<p className="form-error" role="alert">{error}</p>}
       <button className="primary-button fin-primary" type="submit">{pending?"Salvando…":"Salvar lançamento"}</button>
     </fieldset>
