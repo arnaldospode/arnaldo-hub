@@ -25,6 +25,7 @@ function LocationFields({current,onSave}:{current:Settings;onSave:(draft:Setting
   const [name,setName]=useState(current.location);
   const [lat,setLat]=useState(current.origin?.lat.toString()??"");
   const [lng,setLng]=useState(current.origin?.lng.toString()??"");
+  const [sports,setSports]=useState(current.sports);
   const [error,setError]=useState("");
   const [locating,setLocating]=useState(false);
   const locate=()=>{
@@ -39,11 +40,21 @@ function LocationFields({current,onSave}:{current:Settings;onSave:(draft:Setting
     const both=Boolean(lat.trim()&&lng.trim());
     const a=Number(lat.replace(",",".")),b=Number(lng.replace(",","."));
     if((!both&&(lat.trim()||lng.trim()))||!Number.isFinite(a)||!Number.isFinite(b)||Math.abs(a)>90||Math.abs(b)>180){setError("Informe as duas coordenadas válidas ou deixe ambas em branco.");return;}
-    onSave({...current,location:name,origin:both?{lat:a,lng:b}:null});
+    onSave({...current,sports,location:name,origin:both?{lat:a,lng:b}:null});
   }}>
     <label>Nome da localização<input maxLength={160} value={name} onChange={event=>setName(event.target.value)}/></label>
     <div className="radar-fields"><label>Latitude<input inputMode="decimal" value={lat} onChange={event=>setLat(event.target.value)}/></label><label>Longitude<input inputMode="decimal" value={lng} onChange={event=>setLng(event.target.value)}/></label></div>
-    <div className="radar-actions"><button type="button" disabled={locating} onClick={locate}><LocateFixed size={16}/> Usar localização atual</button><button className="radar-primary">Salvar localização</button></div>
+    <details className="radar-preference">
+      <summary>Modalidades de interesse{sports.length ? ` (${sports.length})` : ""}</summary>
+      <p>Selecione as modalidades que deseja ver nas sugestões. Sem seleção, serão exibidas todas.</p>
+      <div className="radar-options">{modalities.map(sport => <label key={sport}>
+        <input type="checkbox" checked={sports.includes(sport)} onChange={event => {
+          const checked = event.target.checked;
+          setSports(value => checked ? [...value, sport] : value.filter(item => item !== sport));
+        }} /> {sport}
+      </label>)}</div>
+    </details>
+    <div className="radar-actions"><button type="button" disabled={locating} onClick={locate}><LocateFixed size={16}/> Usar localização atual</button><button className="radar-primary">Salvar preferências</button></div>
     {error&&<p role="alert">{error}</p>}
     <p>A distância é calculada em linha reta e depende das coordenadas do evento.</p>
   </form>;
@@ -71,11 +82,11 @@ function CatalogFields({admin}:{admin:boolean}){
   </>;
 }
 
-export function Radar({events,favoriteIds,settings,submissions,today,admin}:{events:RadarEvent[];favoriteIds:string[];settings:Settings;submissions:Submission[];today:string;admin:boolean}){
-  const [tab,setTab]=useState<typeof tabs[number]>(tabs[0]);
+export function Radar({events,favoriteIds,settings,submissions,today,admin,initialNearby=false,initialLocation=false}:{initialNearby?:boolean;initialLocation?:boolean;events:RadarEvent[];favoriteIds:string[];settings:Settings;submissions:Submission[];today:string;admin:boolean}){
+  const [tab,setTab]=useState<typeof tabs[number]>(initialNearby ? tabs[1] : tabs[0]);
   const [filters,setFilters]=useState(defaultFilters);
   const [mode,setMode]=useState<"cards"|"list">("cards");
-  const [view,setView]=useState<"details"|"import"|"suggest"|"report"|"settings"|"admin"|null>(null);
+  const [view,setView]=useState<"details"|"import"|"suggest"|"report"|"settings"|"admin"|null>(initialLocation ? "settings" : null);
   const [event,setEvent]=useState<RadarEvent|null>(null);
   const [notice,setNotice]=useState<{message?:string;error?:string;href?:string}>({});
   const [busy,setBusy]=useState(false);

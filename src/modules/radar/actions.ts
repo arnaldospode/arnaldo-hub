@@ -33,6 +33,7 @@ export async function saveRadarSettings(raw:unknown){
   const {error}=await db.from("radar_profiles").upsert({user_id:user.id,settings:settings.data});
   if(error)return failed;
   revalidatePath(path);
+  revalidatePath("/painel");
   return {message:"Preferências salvas."};
 }
 export async function submitRadar(form:FormData,eventId?:string){
@@ -60,6 +61,7 @@ export async function importRadar(id:string,form:FormData){
   if(error||typeof data!=="string")return {error:"Não foi possível importar. Confira se o anúncio continua disponível."};
   const location=await db.from("calendar_events").select("event_date").eq("id",data).single();
   revalidatePath(calendar);
+  revalidatePath("/painel");
   return {message:"Compromisso disponível no Calendário.",href:calendar+"?data="+(location.data?.event_date??draft.data.event_date)+"&evento="+data+"&aba=geral"};
 }
 

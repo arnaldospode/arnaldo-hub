@@ -22,9 +22,9 @@ export const filterFields=z.object({
 }).refine(value=>!value.from||!value.until||value.from<=value.until);
 export type Filters=z.infer<typeof filterFields>;
 export const defaultFilters:Filters={query:"",city:"",state:"",region:"",sports:[],from:"",until:"",weekday:"",shift:"",organizer:"",radius:0,recent:false,favorite:false,official:false,open:false,contact:false,participants:false,order:"date"};
-export const settingsFields=z.object({ origin:point.nullable(), location:z.string().max(160), saved:z.array(z.object({name:z.string().trim().min(1).max(60), filters:filterFields})).max(10) });
+export const settingsFields=z.object({ origin:point.nullable(), location:z.string().max(160), sports:z.array(z.enum(modalities)).max(modalities.length).default([]), saved:z.array(z.object({name:z.string().trim().min(1).max(60), filters:filterFields})).max(10) });
 export type Settings=z.infer<typeof settingsFields>;
-export const defaultSettings:Settings={origin:null,location:"",saved:[]};
+export const defaultSettings:Settings={origin:null,location:"",sports:[],saved:[]};
 export type RadarEvent={
   id:string; title:string; sport:string; event_date:string; event_time:string|null; city:string; state:string;
   venue:string; organizer:string; source_url:string; registration_url:string|null; commercial_email:string|null; whatsapp:string|null;
@@ -81,5 +81,5 @@ export const suggestionRadius = 100;
 export function suggestEvents(events:RadarEvent[],filters:Filters,settings:Settings,favorites:Set<string>,today:string){
   if(!settings.origin)return [];
   const eligible=events.filter(event=>event.confidence!=="adiado"&&event.confidence!=="cancelado");
-  return selectEvents(eligible,{...filters,radius:suggestionRadius,order:"distance"},settings,favorites,today);
+  return selectEvents(eligible,{...filters,sports:filters.sports.length ? filters.sports : settings.sports,radius:suggestionRadius,order:"distance"},settings,favorites,today);
 }

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUpRight, Bell, CalendarDays, Wallet } from "lucide-react";
+import { ArrowUpRight, Bell, CalendarDays, Radar, Wallet } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { accountName, readProfile } from "@/modules/profile/data";
 import { greeting } from "@/modules/profile/model";
@@ -11,12 +11,13 @@ import { createSupabase } from "@/lib/supabase/server";
 import { prettyDate } from "@/modules/calendar/dates";
 import { validateWorkflow } from "@/modules/calendar/workflow";
 import { money } from "@/modules/calendar/model";
-import { financeOverview, overviewPeriod, scheduleOverview } from "@/modules/dashboard/data";
+import { financeOverview, overviewPeriod, radarOverview, scheduleOverview } from "@/modules/dashboard/data";
 import { dashboardFinance } from "@/modules/dashboard/finance-data";
 import { FinancialSummary } from "@/modules/dashboard/financial-summary";
 import styles from "./overview.module.css";
 
 const calendar = "/ferramentas/calendario";
+const radar = "/ferramentas/radar";
 const finance = "/ferramentas/financeiro";
 const shortDate = (date: string) => prettyDate(date.slice(0, 10), { day: "numeric", month: "short" });
 const eventHref = (id: string, date: string, tab: string) => calendar + "?" + new URLSearchParams({ evento: id, data: date, aba: tab });
@@ -24,9 +25,10 @@ const eventHref = (id: string, date: string, tab: string) => calendar + "?" + ne
 async function Overview({ userId }: { userId: string }) {
   const db = await createSupabase();
   const { today, until } = overviewPeriod();
-  const [agenda, payments] = await Promise.all([
+  const [agenda, payments, nearby] = await Promise.all([
     scheduleOverview(db, userId, today, until),
     financeOverview(db, userId, today, until),
+    radarOverview(db, userId, today),
   ]);
   const next = agenda.next;
   const tasks = validateWorkflow(next?.workflow)?.tasks ?? [];
@@ -60,6 +62,18 @@ async function Overview({ userId }: { userId: string }) {
         </li>)}</ul>}
       <Link className={styles.action} href={finance}>Abrir financeiro</Link>
     </article>
+    <article className={styles.card}>
+      <h2><Radar size={19} aria-hidden="true" />Eventos perto de você</h2>
+      {nearby === null ? <p>Radar indisponível no momento.</p> : !nearby.configured ? <p>Defina sua localização para ver eventos em até 100 km em linha reta.</p> :
+        nearby.events.length === 0 ? <p>Nenhum evento com localização verificada nos próximos 30 dias.</p> :
+        <ul>{nearby.events.map(({ event, km }) => <li key={event.id}>
+          <strong>{event.title}</strong>
+          <small>{shortDate(event.event_date)} · {event.city}/{event.state} · {Math.round(km ?? 0)} km em linha reta</small>
+        </li>)}</ul>}
+      <Link className={styles.action} href={radar + (nearby && !nearby.configured ? "?ver=localizacao" : "?ver=sugeridos")}>
+        {nearby && !nearby.configured ? "Configurar localização" : "Ver eventos sugeridos"}
+      </Link>
+    </article>
   </div>;
 }
 
@@ -84,7 +98,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       <section className="dashboard-hero">
         <div className="hero-copy">
           <h1>{`${greeting()}, ${firstName}!`}</h1>
-          <p>Acompanhe suas coberturas, lembretes e próximos vencimentos.</p>
+          <p>Acompanhe sua agenda, os próximos vencimentos e eventos na sua região.</p>
         </div>
       </section>
 

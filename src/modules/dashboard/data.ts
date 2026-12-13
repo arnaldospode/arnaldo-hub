@@ -3,6 +3,7 @@ import { createSupabase } from "@/lib/supabase/server";
 import { calendarToday, dateKey, shiftDays } from "@/modules/calendar/dates";
 import { reminderTime, validateWorkflow } from "@/modules/calendar/workflow";
 import { paidIndex, remaining, type Entry, type Payment } from "@/modules/finance/model";
+import { defaultFilters, settingsFields, suggestEvents, type RadarEvent } from "@/modules/radar/model";
 
 type DB = Awaited<ReturnType<typeof createSupabase>>;
 type EventRow = { id: string; title: string; event_date: string; event_time: string | null; city: string; venue: string; workflow: unknown };
@@ -62,6 +63,24 @@ export async function financeOverview(db: DB, userId: string, today: string, unt
     if (entries.data.length < 100) break;
   }
   return pending;
+}
+
+export async function radarOverview(db: DB, userId: string, today: string) {
+  const profile = await db.from("radar_profiles").select("settings").eq("user_id", userId).maybeSingle();
+  if (profile.error) return null;
+  const settings = settingsFields.safeParse(profile.data?.settings).data;
+  if (!settings?.origin) return { configured: false, events: [] };
+  const rows: RadarEvent[] = [];
+  const through = dateKey(shiftDays(new Date(today + "T00:00:00Z"), 30));
+  for (let start = 0; ; start += 500) {
+    const result = await db.from("radar_events").select("*").eq("published", true)
+      .gte("event_date", today).lte("event_date", through).not("latitude", "is", null).not("longitude", "is", null)
+      .order("event_date").order("id").range(start, start + 499).returns<RadarEvent[]>();
+    if (result.error) return null;
+    rows.push(...result.data);
+    if (result.data.length < 500) break;
+  }
+  return { configured: true, events: suggestEvents(rows, defaultFilters, settings, new Set(), today).slice(0, 3) };
 }
 
 export function overviewPeriod() {

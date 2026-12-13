@@ -8,8 +8,8 @@ import "./radar.css";
 
 export const metadata={ title:"Radar de Eventos" };
 
-export default async function RadarPage(){
-  const user=await requireUser();
+export default async function RadarPage({ searchParams }: { searchParams: Promise<{ ver?: string }> }){
+  const [user, params] = await Promise.all([requireUser(), searchParams]);
   const db=await createSupabase();
   const today=calendarToday();
   const admin=user.app_metadata?.radar_admin===true;
@@ -30,5 +30,5 @@ export default async function RadarPage(){
     db.from("radar_submissions").select("id,kind,details,created_at,reviewed_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(50).returns<Submission[]>(),
   ]);
   if(!upcoming||!past||favorites.error||profile.error||submissions.error)return <section className="radar-page radar-panel"><h1>Radar de Eventos</h1><p>O catálogo está indisponível. Tente novamente mais tarde.</p><Link href="/painel">Voltar ao painel</Link></section>;
-  return <Radar events={[...upcoming,...past]} favoriteIds={favorites.data.map(item=>item.event_id)} settings={settingsFields.safeParse(profile.data?.settings).data??defaultSettings} submissions={submissions.data} today={today} admin={admin}/>;
+  return <Radar key={params.ver === "sugeridos" || params.ver === "localizacao" ? params.ver : "radar"} initialNearby={params.ver === "sugeridos" || params.ver === "localizacao"} initialLocation={params.ver === "localizacao"} events={[...upcoming,...past]} favoriteIds={favorites.data.map(item=>item.event_id)} settings={settingsFields.safeParse(profile.data?.settings).data??defaultSettings} submissions={submissions.data} today={today} admin={admin}/>;
 }
