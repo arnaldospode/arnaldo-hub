@@ -8,6 +8,8 @@ import { dimensions, drawArt, initialArt, presets, typefaces, type Art, type Pre
 const templateKeys = Object.keys(presets) as Preset[];
 const fontKeys = Object.keys(typefaces) as Typeface[];
 const accept = "image/jpeg,image/png,image/webp";
+const titleAccept = "image/png,image/webp";
+type LocalImage = { name: string; image: HTMLImageElement };
 const textFields = [
   ["title", "Título", 65], ["highlight", "Destaque", 65], ["event", "Nome do evento", 115],
   ["date", "Data", 55], ["venue", "Local", 85], ["cta", "Chamada para ação", 80],
@@ -44,15 +46,19 @@ function loadFonts(font: Typeface) {
 export function QuickEditor() {
   const [art, setArt] = useState(initialArt);
   const [demo, setDemo] = useState<HTMLImageElement>();
-  const [photo, setPhoto] = useState<{ name: string; image: HTMLImageElement }>();
-  const [logo, setLogo] = useState<{ name: string; image: HTMLImageElement }>();
+  const [photo, setPhoto] = useState<LocalImage>();
+  const [logo, setLogo] = useState<LocalImage>();
+  const [titleImage, setTitleImage] = useState<LocalImage>();
   const [error, setError] = useState("");
   const [loadingPhoto, setLoadingPhoto] = useState(false);
   const [loadingLogo, setLoadingLogo] = useState(false);
+  const [loadingTitle, setLoadingTitle] = useState(false);
   const [exporting, setExporting] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
   const photoVersion = useRef(0);
   const logoVersion = useRef(0);
+  const titleVersion = useRef(0);
+  const loadingImage = loadingPhoto || loadingLogo || loadingTitle;
 
   function update<Key extends keyof Art>(key: Key, value: Art[Key]) {
     setArt(previous => ({ ...previous, [key]: value }));
@@ -81,22 +87,25 @@ export function QuickEditor() {
   useEffect(() => {
     let active = true;
     const draw = () => {
-      if (active && canvas.current) drawArt(canvas.current, art, photo?.image ?? demo, logo?.image);
+      if (active && canvas.current) drawArt(canvas.current, art, photo?.image ?? demo, logo?.image, titleImage?.image);
     };
     draw();
     void loadFonts(art.font).then(draw);
     return () => { active = false; };
-  }, [art, demo, photo, logo]);
+  }, [art, demo, photo, logo, titleImage]);
 
-  async function loadImage(file: File, kind: "photo" | "logo") {
-    const isLogo = kind === "logo";
-    const version = isLogo ? logoVersion : photoVersion;
-    const setLoading = isLogo ? setLoadingLogo : setLoadingPhoto;
+  async function loadImage(file: File, kind: "photo" | "logo" | "title") {
+    const imageSettings = {
+      photo: { version: photoVersion, setLoading: setLoadingPhoto, setImage: setPhoto, types: accept },
+      logo: { version: logoVersion, setLoading: setLoadingLogo, setImage: setLogo, types: accept },
+      title: { version: titleVersion, setLoading: setLoadingTitle, setImage: setTitleImage, types: titleAccept },
+    };
+    const { version, setLoading, setImage, types } = imageSettings[kind];
     const generation = ++version.current;
     setError("");
-    if (!accept.split(",").includes(file.type) || file.size > 25 * 1024 * 1024) {
+    if (!types.split(",").includes(file.type) || file.size > 25 * 1024 * 1024) {
       setLoading(false);
-      setError("Escolha uma imagem JPG, PNG ou WebP de até 25 MB.");
+      setError(kind === "title" ? "Escolha um título em PNG ou WebP de até 25 MB." : "Escolha uma imagem JPG, PNG ou WebP de até 25 MB.");
       return;
     }
     setLoading(true);
@@ -106,11 +115,8 @@ export function QuickEditor() {
       image.src = url;
       await image.decode();
       if (generation !== version.current) return;
-      if (isLogo) setLogo({ name: file.name, image });
-      else {
-        setPhoto({ name: file.name, image });
-        setArt(previous => ({ ...previous, x: 0, y: 0, zoom: 100 }));
-      }
+      setImage({ name: file.name, image });
+      if (kind === "photo") setArt(previous => ({ ...previous, x: 0, y: 0, zoom: 100 }));
     } catch {
       if (generation === version.current) setError("Não foi possível abrir a imagem. Escolha outro arquivo.");
     } finally {
@@ -120,13 +126,13 @@ export function QuickEditor() {
   }
 
   async function download() {
-    if (exporting || loadingPhoto || loadingLogo || (!photo && !demo)) return;
+    if (exporting || loadingImage || (!photo && !demo)) return;
     setError("");
     setExporting(true);
     try {
       await loadFonts(art.font);
       const exportCanvas = document.createElement("canvas");
-      drawArt(exportCanvas, art, photo?.image ?? demo, logo?.image);
+      drawArt(exportCanvas, art, photo?.image ?? demo, logo?.image, titleImage?.image);
       const blob = await new Promise<Blob | null>(resolve => exportCanvas.toBlob(resolve, "image/png"));
       if (!blob) throw new Error("Falha na exportação");
       const url = URL.createObjectURL(blob);
@@ -192,8 +198,24 @@ export function QuickEditor() {
           <legend>Informações da arte</legend>
           <div className="quick-input-grid">
             {textFields.map(([key, label, max]) => <label className={["event", "cta"].includes(key) ? "quick-full" : undefined} key={key}>
-              {label}<input type="text" maxLength={max} value={art[key]} onChange={event => update(key, event.target.value)} />
+              {label}<input type="text" maxLength={max} value={art[key]} disabled={!!titleImage && (key === "title" || key === "highlight")} onChange={event => update(key, event.target.value)} />
             </label>)}
+          </div>
+          <div className="quick-title-upload">
+            <label className="quick-logo-upload">
+              {titleImage ? "Trocar imagem do título" : "Carregar título sem fundo"}
+              <input type="file" accept={titleAccept} onChange={event => {
+                const file = event.currentTarget.files?.[0];
+                if (file) void loadImage(file, "title");
+                event.currentTarget.value = "";
+              }} />
+            </label>
+            {titleImage && <button type="button" className="quick-remove" onClick={() => {
+              titleVersion.current++;
+              setTitleImage(undefined);
+              setLoadingTitle(false);
+            }}>Restaurar título em texto</button>}
+            <small role="status">{loadingTitle ? "Carregando título…" : titleImage?.name ?? "PNG ou WebP transparente"}</small>
           </div>
         </fieldset>
 
@@ -202,7 +224,7 @@ export function QuickEditor() {
           <div className="quick-options-body">
             <fieldset>
               <legend>Fotografia</legend>
-              <Range label="Zoom da foto" min={100} max={300} value={art.zoom} change={value => update("zoom", value)} />
+              <Range label="Zoom da foto" min={20} max={500} value={art.zoom} change={value => update("zoom", value)} />
               <Range label="Posição horizontal da foto" min={-100} max={100} value={art.x} change={value => update("x", value)} />
               <Range label="Posição vertical da foto" min={-100} max={100} value={art.y} change={value => update("y", value)} />
               <Range label="Intensidade do degradê" min={0} max={100} value={art.shade} change={value => update("shade", value)} />
@@ -252,13 +274,13 @@ export function QuickEditor() {
               <label key={format}><input type="radio" name="art-format" checked={art.format === format} onChange={() => update("format", format)} /><span>{label}</span></label>
             )}
           </fieldset>
-          <button type="button" className="quick-download" disabled={exporting || loadingPhoto || loadingLogo || (!photo && !demo)} onClick={() => void download()}>
+          <button type="button" className="quick-download" disabled={exporting || loadingImage || (!photo && !demo)} onClick={() => void download()}>
             <Download size={17} aria-hidden="true" />{exporting ? "Preparando…" : "Baixar PNG"}
           </button>
         </div>
         {error && <p className="quick-error" role="alert">{error}</p>}
         <div className="quick-stage">
-          <canvas ref={canvas} width={width} height={height} aria-label={`Prévia da arte: ${art.title} ${art.highlight} ${art.event}`} role="img" />
+          <canvas ref={canvas} width={width} height={height} aria-label={`Prévia da arte: ${titleImage ? "título em imagem" : art.title + " " + art.highlight} ${art.event}`} role="img" />
         </div>
         <div className="quick-preview-note"><span>{width} × {height}</span>{!photo && <span>Foto demonstrativa</span>}</div>
       </section>

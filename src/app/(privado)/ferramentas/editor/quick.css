@@ -90,3 +90,7 @@
   .quick-header { flex-wrap: wrap; }
   .quick-archive div { left: 0; right: auto; }
 }
+
+.quick-title-upload { margin-top: 9px; font-size: .8rem; }
+.quick-title-upload small { display: block; color: var(--muted-strong); overflow-wrap: anywhere; margin-top: 4px; }
+.quick-input-grid input:disabled { opacity: .66; }

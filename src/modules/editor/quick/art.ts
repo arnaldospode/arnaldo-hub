@@ -59,6 +59,26 @@ export const presets = {
     { accent: "#DCC5FF", font: "Instrument Serif", shade: 31, background: "#2C253E" }),
   final: model("Grande Final", "arena", "Foto de ponta a ponta", "GRANDE", "FINAL", "Veja as fotos da decisão",
     { accent: "#F9A4AC", font: "Inter Variable", shade: 84, background: "#281923" }),
+  arquibancada: model("Arquibancada", "placar", "Painel de torcida", "A TORCIDA", "EM FESTA", "Veja as fotos da partida",
+    { accent: "#FFD08B", font: "Barlow Condensed", shade: 48, background: "#322023" }),
+  contraataque: model("Contra-ataque", "lateral", "Corte diagonal lateral", "CONTRA", "ATAQUE", "Confira os lances",
+    { accent: "#F5A491", font: "Inter Variable", shade: 54, background: "#392322" }),
+  pelotao: model("Pelotão", "largada", "Faixa de chegada", "FOTOS DO", "PELOTÃO", "Encontre seu número",
+    { accent: "#BDE68D", font: "Barlow Condensed", shade: 42, background: "#233427" }),
+  tempoextra: model("Tempo extra", "noturno", "Quadro sobre a foto", "TEMPO", "EXTRA", "Veja além do placar",
+    { accent: "#F9C480", font: "Instrument Serif", shade: 87, background: "#302420" }),
+  portras: model("Bastidores", "janela", "Janela para detalhes", "POR TRÁS", "DO JOGO", "Confira os bastidores",
+    { accent: "#CBD7FF", font: "Instrument Serif", shade: 33, background: "#262D49" }),
+  diaum: model("Dia de prova", "arena", "Foto em tela cheia", "DIA DE", "PROVA", "Confira as fotos do percurso",
+    { accent: "#F3ACFF", font: "Inter Variable", shade: 80, background: "#362144" }),
+  medalha: model("Medalha", "editorial", "Moldura de premiação", "MOMENTO", "DE GLÓRIA", "Guarde essa conquista",
+    { accent: "#F4CB68", font: "Barlow Condensed", shade: 72, background: "#292A38" }),
+  set: model("Ponto decisivo", "placar", "Painel de resultados", "PONTO", "DECISIVO", "Acesse as fotos da quadra",
+    { accent: "#AEDBFA", font: "Inter Variable", shade: 37, background: "#1C3540" }),
+  marcacao: model("Marcação", "lateral", "Cor e contraste", "EM", "DISPUTA", "Veja os registros do jogo",
+    { accent: "#F8A5C3", font: "Barlow Condensed", shade: 48, background: "#352239" }),
+  segundo: model("Segundo tempo", "largada", "Bloco de cor inferior", "SEGUNDO", "TEMPO", "Reviva a partida",
+    { accent: "#F8E0A8", font: "Instrument Serif", shade: 44, background: "#3D3124" }),
 } as const;
 
 export type Preset = keyof typeof presets;
@@ -86,7 +106,7 @@ function text(ctx: CanvasRenderingContext2D, value: string, x: number, y: number
   ctx.fillText(value, x, y, maxWidth);
 }
 
-export function drawArt(canvas: HTMLCanvasElement, art: Art, photo?: HTMLImageElement, logo?: HTMLImageElement) {
+export function drawArt(canvas: HTMLCanvasElement, art: Art, photo?: HTMLImageElement, logo?: HTMLImageElement, titleImage?: HTMLImageElement) {
   const { width, height } = dimensions[art.format];
   if (canvas.width !== width) canvas.width = width;
   if (canvas.height !== height) canvas.height = height;
@@ -116,15 +136,25 @@ export function drawArt(canvas: HTMLCanvasElement, art: Art, photo?: HTMLImageEl
     const scale = Math.max(photoWidth / photo.naturalWidth, photoHeight / photo.naturalHeight) * art.zoom / 100;
     const w = photo.naturalWidth * scale;
     const h = photo.naturalHeight * scale;
-    ctx.drawImage(photo, (photoWidth - w) / 2 + (w - photoWidth) * art.x / 200,
-      (photoHeight - h) / 2 + (h - photoHeight) * art.y / 200, w, h);
+    const x = (photoWidth - w) / 2 + Math.abs(w - photoWidth) * art.x / 200;
+    const y = (photoHeight - h) / 2 + Math.abs(h - photoHeight) * art.y / 200;
+    ctx.drawImage(photo, x, y, w, h);
+
+    const bottom = Math.min(photoHeight, y + h);
+    const top = Math.max(0, y);
+    if (art.shade > 0 && bottom > top) {
+      const intensity = art.shade / 100;
+      const edgeVisible = y + h < photoHeight;
+      const fadeLength = (bottom - top) * (edgeVisible ? .25 + .43 * intensity : .68);
+      const fade = ctx.createLinearGradient(0, bottom - fadeLength, 0, bottom);
+      const color = (alpha: number) => background + Math.round(alpha * 255).toString(16).padStart(2, "0");
+      fade.addColorStop(0, color(0));
+      fade.addColorStop(.55, color(intensity * .7));
+      fade.addColorStop(1, color(edgeVisible ? 1 : intensity));
+      ctx.fillStyle = fade;
+      ctx.fillRect(x, bottom - fadeLength, w, fadeLength);
+    }
   }
-  const fade = ctx.createLinearGradient(0, photoHeight * .32, 0, photoHeight);
-  fade.addColorStop(0, "transparent");
-  fade.addColorStop(.55, `rgba(7, 13, 24, ${art.shade * .007})`);
-  fade.addColorStop(1, `rgba(7, 13, 24, ${art.shade / 100})`);
-  ctx.fillStyle = fade;
-  ctx.fillRect(0, 0, photoWidth, photoHeight);
   ctx.restore();
 
   const center = arena || editorial;
@@ -160,8 +190,15 @@ export function drawArt(canvas: HTMLCanvasElement, art: Art, photo?: HTMLImageEl
     ctx.fillRect(0, photoHeight - 7, width, 7);
   }
 
-  text(ctx, art.title, x, headY, maxWidth, titleSize, art.font, weight, art.ink, center, classic);
-  text(ctx, art.highlight, x, headY + base * .86, maxWidth, titleSize, art.font, weight, art.accent, center, classic);
+  if (titleImage) {
+    const scale = Math.min(maxWidth / titleImage.naturalWidth, base * 1.65 / titleImage.naturalHeight) * art.size / 100;
+    const w = Math.min(maxWidth, titleImage.naturalWidth * scale);
+    const h = w * titleImage.naturalHeight / titleImage.naturalWidth;
+    ctx.drawImage(titleImage, center ? x - w / 2 : x, headY + base * .43 - h / 2, w, h);
+  } else {
+    text(ctx, art.title, x, headY, maxWidth, titleSize, art.font, weight, art.ink, center, classic);
+    text(ctx, art.highlight, x, headY + base * .86, maxWidth, titleSize, art.font, weight, art.accent, center, classic);
+  }
   text(ctx, art.event, x, height * .83, maxWidth, details * 1.24, "Inter Variable", 800, art.ink, center);
   text(ctx, [art.date, art.venue].filter(Boolean).join("  ·  "), x, height * .87, maxWidth, details, "Inter Variable", 600, art.ink, center);
   text(ctx, art.cta, x, height * .927, maxWidth, details, "Inter Variable", 800, art.accent, center);
