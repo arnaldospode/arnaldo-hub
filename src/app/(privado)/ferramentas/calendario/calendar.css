@@ -243,3 +243,8 @@
 @media (max-width: 700px) {
   .cal-detail-tabs { flex-wrap: wrap; overflow: visible; }
 }
+
+.cal-city-field { position: relative; min-width: 0; }
+.cal-city-suggestions { position: absolute; z-index: 1; inset-inline: 0; top: 100%; margin: 3px 0 0; padding: 4px; border: 1px solid var(--control-line); border-radius: 8px; background: var(--surface); box-shadow: var(--shadow-card); }
+.cal-city-suggestions li { padding: 8px; overflow-wrap: anywhere; font-size: .82rem; cursor: pointer; }
+.cal-city-suggestions li:is(:hover, [aria-selected="true"]) { background: var(--accent-soft); color: var(--accent); }

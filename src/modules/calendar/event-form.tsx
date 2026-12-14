@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { ChevronDown, Copy, Plus, Trash2, X } from "lucide-react";
+import { EventLocation } from "./event-location";
 import { EventColorField } from "./event-color-field";
 import { deleteEvent, saveEvent } from "./actions";
 import { Checklist, LinksAndReminders, PerformanceFields } from "./workflow-fields";
@@ -14,7 +15,7 @@ const financeFields = [
   ["earnings", "Valor ganho"], ["fuel", "Combustível"], ["food", "Alimentação"], ["lodging", "Hospedagem"],
 ] as const;
 const textFields = [
-  ["sport", "Modalidade esportiva", 120], ["city", "Cidade", 120],
+  ["sport", "Modalidade esportiva", 120],
   ["venue", "Local", 160], ["platform", "Plataforma de venda", 120],
 ] as const;
 
@@ -79,7 +80,7 @@ export function EventForm({ event, date, duplicate, section = 0, onDuplicate, on
       setTab(3);
       return setError("Revise os valores da aba Desempenho.");
     }
-    const workflow = validateWorkflow({ tasks, links, reminders, performance });
+    const workflow = validateWorkflow({ state: form.get("state") ?? "", tasks, links, reminders, performance });
     if (!workflow) return setError("Revise o checklist, os links HTTP/HTTPS e as datas dos lembretes.");
     form.set("workflow", JSON.stringify(workflow));
     startTransition(async () => {
@@ -133,6 +134,7 @@ export function EventForm({ event, date, duplicate, section = 0, onDuplicate, on
             </div>
           </div>
           <div className="cal-form-grid">
+            <EventLocation initialState={event?.workflow.state} initialCity={event?.city} usePreference={!event || !!duplicate} />
             {textFields.map(([field, label, limit]) => <label key={field}>{label}<input name={field} defaultValue={event?.[field]} maxLength={limit} /></label>)}
           </div>
           <label>Status<select aria-label="Status" name="status" defaultValue={duplicate ? "planejado" : event?.status ?? "planejado"}>

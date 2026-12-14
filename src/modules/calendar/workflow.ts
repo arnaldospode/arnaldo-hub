@@ -1,3 +1,4 @@
+import { states } from "@/modules/profile/model";
 import { parseDate } from "./dates";
 
 export const suggestedTasks = [
@@ -26,7 +27,7 @@ export type Task = { title: string; done: boolean };
 export type EventLink = { kind: keyof typeof linkKinds; title: string; url: string };
 export type Reminder = { kind: keyof typeof reminderKinds; title: string; when: string; hours: number; done: boolean };
 export type Performance = Partial<Record<keyof typeof performanceFields, number>>;
-export type Workflow = { tasks?: Task[]; links?: EventLink[]; reminders?: Reminder[]; performance?: Performance };
+export type Workflow = { state?: (typeof states)[number]; tasks?: Task[]; links?: EventLink[]; reminders?: Reminder[]; performance?: Performance };
 
 const datetime = /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/;
 const object = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -45,7 +46,9 @@ export function safeLink(value: string) {
 
 export function validateWorkflow(raw: unknown): Workflow | null {
   if (!object(raw)) return null;
-  const { tasks = [], links = [], reminders = [], performance = {} } = raw;
+  const { state, tasks = [], links = [], reminders = [], performance = {} } = raw;
+  const validState = states.find(uf => uf === state);
+  if (state !== undefined && state !== "" && !validState) return null;
   if (!Array.isArray(tasks) || !Array.isArray(links) || !Array.isArray(reminders) || !object(performance)) return null;
   if (tasks.length > 50 || links.length > 20 || reminders.length > 20) return null;
 
@@ -81,6 +84,7 @@ export function validateWorkflow(raw: unknown): Workflow | null {
     checkedPerformance[key as keyof Performance] = value;
   }
   return {
+    ...(validState ? { state: validState } : {}),
     ...(raw.tasks === undefined ? {} : { tasks: checkedTasks }),
     links: checkedLinks,
     reminders: checkedReminders,
