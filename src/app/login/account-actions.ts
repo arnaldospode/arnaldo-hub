@@ -40,7 +40,7 @@ export async function setAccountPassword(_state: string, form: FormData) {
         "Conta confirmada. Aguarde a autorização do administrador para entrar.";
     }
     await supabase.auth.signOut({ scope: "local" });
-    return "Esta conta ainda não tem acesso ao Arnaldo Hub.";
+    return "Esta conta ainda não tem acesso ao Fotógrafo Esportivo Hub.";
   }
   const { error: passwordError } = await supabase.auth.updateUser({ password });
   await supabase.auth.signOut({ scope: "local" });

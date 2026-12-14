@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowDown, ArrowRight, ArrowUpRight, CalendarDays, Camera, ChartNoAxesColumnIncreasing, Check, ChevronDown, Images, Radar } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight, CalendarDays, ChartNoAxesColumnIncreasing, Check, ChevronDown, Images, Radar } from "lucide-react";
+import { Brand } from "@/components/brand";
 import styles from "./landing.module.css";
 
 const title = "Fotógrafo Esportivo Hub | Gestão para fotógrafos esportivos";
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
 const features = [
   { id: "radar", name: "Radar de Eventos", icon: Radar, image: "radar", alt: "Tela do Radar de Eventos com filtros e anúncios que podem ser salvos ou levados ao calendário", heading: "Descubra onde vale estar.", description: "Explore corridas, torneios e outras competições anunciadas. Confira a fonte do evento e leve a data para sua agenda quando decidir acompanhar a cobertura.", items: ["Filtre por modalidade, período e localização.", "Salve favoritos e revise os dados antes de adicionar ao Calendário."] },
   { id: "calendario", name: "Calendário", icon: CalendarDays, image: "agenda", alt: "Tela do Calendário mensal com coberturas, próximos eventos e lembretes", heading: "O trabalho começa antes da largada.", description: "A cobertura tem horário, equipamento, local e prazo de entrega. Reúna esses detalhes no evento para saber o que preparar e o que falta publicar.", items: ["Veja os compromissos por mês, semana ou lista.", "Organize checklists, lembretes, links da galeria e etapas da cobertura."] },
-  { id: "editor", name: "Editor de Artes", icon: Images, image: "editor", alt: "Editor de Artes do Hub com um modelo de story de cobertura confirmada e controles de edição", heading: "Da cobertura ao anúncio da galeria.", description: "Use suas fotos e sua identidade visual para preparar o anúncio da cobertura e avisar quando a galeria estiver disponível.", items: ["Personalize modelos para stories e publicações.", "Ajuste textos, imagens e elementos e exporte a arte para divulgar."] },
+  { id: "editor", name: "Editor de Artes", icon: Images, image: "editor-rapido", alt: "Editor de Artes com modelos e campos à esquerda, prévia da arte à direita e botão Baixar PNG", heading: "Da foto à arte, em poucos passos.", description: "Escolha um dos 30 modelos, insira sua foto e arraste para ajustar o enquadramento na prévia. Edite os dados do evento ou carregue um título pronto com fundo transparente.", items: ["Crie artes para Story (1080 × 1920) e Feed (1080 × 1350).", "Confira o resultado na prévia e baixe em PNG para divulgar."] },
   { id: "financeiro", name: "Financeiro", icon: ChartNoAxesColumnIncreasing, image: "financeiro", alt: "Visão geral do Financeiro com receitas, despesas, lucro e evolução financeira usando valores de demonstração", heading: "Descubra quanto a cobertura rendeu.", description: "Cruze o valor recebido pelas fotos com comissões, pedágios, combustível e pagamentos da equipe. Use o lucro líquido para comparar trabalhos e planejar a próxima cobertura.", items: ["Registre receitas, despesas e contas a pagar ou receber.", "Vincule lançamentos aos eventos e acompanhe os resultados por período."] },
 ];
 
@@ -32,9 +33,8 @@ const questions = [
 ];
 
 function Wordmark() {
-  return <Link className={styles.brand} href="/" aria-label="Fotógrafo Esportivo Hub, início">
-    <Camera size={22} strokeWidth={2.2} aria-hidden="true" />
-    <span>Fotógrafo Esportivo <strong>Hub</strong></span>
+  return <Link href="/" aria-label="Fotógrafo Esportivo Hub, início">
+    <Brand />
   </Link>;
 }
 

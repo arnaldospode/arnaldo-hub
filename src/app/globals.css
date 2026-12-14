@@ -12,17 +12,10 @@ body {
 button { cursor: pointer; }
 a, button, input { -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
-.brand { display: inline-flex; align-items: center; gap: 11px; white-space: nowrap; }
-.brand-mark {
-  @apply grid shrink-0 place-items-center;
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
-  color: var(--primary-ink);
-  background: var(--primary);
-}
-.brand-wordmark { font-size: 19px; font-weight: 760; letter-spacing: -.7px; }
-.brand-wordmark span { color: var(--accent); }
+.brand { display: inline-flex; align-items: center; gap: 9px; }
+.brand-mark { flex: none; color: var(--brand-accent, var(--accent)); }
+.brand-wordmark { font-size: .92rem; font-weight: 750; line-height: 1.2; }
+.brand-wordmark strong { color: var(--brand-accent, var(--accent)); }
 .icon-button {
   @apply grid shrink-0 place-items-center;
   width: 39px;
@@ -57,7 +50,7 @@ a, button, input { -webkit-tap-highlight-color: transparent; }
 }
 .login-content h1 { font-size: clamp(27px, 3vw, 36px); font-weight: 735; letter-spacing: -.045em; line-height: 1.13; margin-top: 16px; }
 .login-content > p, .editor-page > p { margin-top: 10px; color: var(--muted); line-height: 1.65; }
-.login-form { display: grid; margin-top: 22px; }
+.login-form { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 22px; }
 .login-form label { font-size: 14px; font-weight: 650; margin-bottom: 8px; }
 .input-wrap {
   display: flex;

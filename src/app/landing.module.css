@@ -4,6 +4,7 @@
   --muted: #526176;
   --blue: #2563eb;
   --blue-deep: #1d4ed8;
+  --brand-accent: var(--blue-deep);
   --navy: #101b2e;
   --ice: #eaf1ff;
   background: var(--paper);
@@ -16,10 +17,7 @@
 .page :is(a, summary):focus-visible { outline: 3px solid #3b82f6; outline-offset: 4px; }
 .header { border-bottom: 1px solid var(--paper-line); }
 .header .wrap { min-height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
-.brand, .nav, .signIn, .button, .heroLink, .actions { display: flex; align-items: center; gap: 9px; }
-.brand { font-weight: 750; font-size: .92rem; line-height: 1.2; }
-.brand svg { flex: none; color: var(--blue-deep); }
-.brand strong { color: var(--blue-deep); }
+.nav, .signIn, .button, .heroLink, .actions { display: flex; align-items: center; gap: 9px; }
 .nav { font-size: .88rem; font-weight: 650; gap: clamp(15px, 3vw, 34px); color: var(--muted); }
 .signIn { min-height: 42px; padding-inline: 12px; border: 1px solid var(--paper-line); border-radius: 6px; color: var(--ink); }
 .nav a:hover, .footer a:hover { color: var(--blue-deep); }
@@ -148,7 +146,6 @@
   .footer .wrap > div:first-child { grid-column: 1 / -1; }
 }
 @media (max-width: 370px) {
-  .brand { font-size: .8rem; }
   .modules a { gap: 5px; font-size: .76rem; }
   .modules svg { width: 15px; }
 }

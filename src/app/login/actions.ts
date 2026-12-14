@@ -22,7 +22,7 @@ export async function signIn(_state: string, form: FormData) {
 
   if (!hasHubAccess(data.user)) {
     await supabase.auth.signOut({ scope: "local" });
-    return "Esta conta ainda não tem acesso ao Arnaldo Hub.";
+    return "Esta conta ainda não tem acesso ao Fotógrafo Esportivo Hub.";
   }
 
   redirect("/painel");

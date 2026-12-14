@@ -6,7 +6,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   robots: { index: false, follow: false },
-  title: { default: "Arnaldo Hub", template: "%s | Arnaldo Hub" },
+  title: { default: "Fotógrafo Esportivo Hub", template: "%s | Fotógrafo Esportivo Hub" },
   description: "Sua central de ferramentas pessoais e profissionais.",
 };
 

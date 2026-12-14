@@ -22,7 +22,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <div className="login-content">
           <span className="section-icon"><LockKeyhole size={22} /></span>
           <h1>Bem-vindo de volta.</h1>
-          <p>Entre com seu e-mail e senha para acessar o Arnaldo Hub.</p>
+          <p>Entre com seu e-mail e senha para acessar o Fotógrafo Esportivo Hub.</p>
           {senha === "alterada" && <p role="status">Senha salva. Entre com sua nova senha.</p>}
           <LoginForm />
           <Link className="auth-link" href="/login/recuperar">Esqueci minha senha</Link>
