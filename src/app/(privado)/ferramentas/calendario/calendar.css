@@ -228,3 +228,5 @@
 .cal-day-select { position: absolute; inset: 0; width: 100%; cursor: pointer; }
 .cal-day-select:focus-visible { outline-offset: -3px; }
 .cal-day :is(.cal-day-number, .cal-chip, .cal-day-more) { position: relative; }
+.cal-grid-hint { display: flex; align-items: center; gap: 6px; padding: 0 14px 9px; color: var(--muted-strong); font-size: .75rem; }
+.cal-grid-hint svg { flex: none; color: var(--accent); }

@@ -264,6 +264,9 @@ export function Calendar({ selected, view, today, clock, events, loadError, init
             </nav>
           </div>
 
+          {!loadError && view !== "lista" && (
+            <p className="cal-grid-hint"><Plus size={14} aria-hidden="true" /><span>Clique no número do dia para adicionar um evento.</span></p>
+          )}
           {!loadError && (view === "lista" ? (
             <div className="cal-event-list">{shown.length ? shown.map(event => eventRow(event)) : <p>Nenhum evento neste período.</p>}</div>
           ) : (
@@ -274,7 +277,7 @@ export function Calendar({ selected, view, today, clock, events, loadError, init
                   <button type="button" className="cal-day-select" aria-pressed={day === activeDay}
                     aria-label={`Selecionar ${prettyDate(day, { dateStyle: "long" })}`}
                     onClick={() => setFocusedDay({ period: selected, day })} />
-                  <button type="button" className="cal-day-number" aria-current={day === today ? "date" : undefined}
+                  <button type="button" className="cal-day-number" title="Adicionar evento nesta data" aria-current={day === today ? "date" : undefined}
                     aria-label={`Novo evento em ${prettyDate(day, { dateStyle: "long" })}`} onClick={() => { setFocusedDay({ period: selected, day }); open(day); }}>
                     {Number(day.slice(-2))}
                   </button>
