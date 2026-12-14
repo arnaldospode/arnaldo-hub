@@ -271,8 +271,11 @@ export function Calendar({ selected, view, today, clock, events, loadError, init
               {weekdays.map(day => <span className="cal-weekday" key={day}>{day}</span>)}
               {days.map((day, index) => (
                 <div className="cal-day" key={day} data-calendar-day={day} data-drop={day === dropDay} data-today={day === today} data-outside={view === "mes" && !day.startsWith(month)} data-selected={day === activeDay}>
+                  <button type="button" className="cal-day-select" aria-pressed={day === activeDay}
+                    aria-label={`Selecionar ${prettyDate(day, { dateStyle: "long" })}`}
+                    onClick={() => setFocusedDay({ period: selected, day })} />
                   <button type="button" className="cal-day-number" aria-current={day === today ? "date" : undefined}
-                    aria-pressed={day === activeDay} aria-label={`Novo evento em ${prettyDate(day, { dateStyle: "long" })}`} onClick={() => { setFocusedDay({ period: selected, day }); open(day); }}>
+                    aria-label={`Novo evento em ${prettyDate(day, { dateStyle: "long" })}`} onClick={() => { setFocusedDay({ period: selected, day }); open(day); }}>
                     {Number(day.slice(-2))}
                   </button>
                   {view === "semana" && <span className="cal-mobile-weekday">{weekdays[index]}</span>}

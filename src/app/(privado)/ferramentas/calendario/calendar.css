@@ -223,3 +223,8 @@
   .cal-grid-mes .cal-movable { min-width: 26px; min-height: 22px; justify-content: center; }
   .cal-upcoming .cal-event-row { min-height: 42px; }
 }
+
+.cal-day { position: relative; }
+.cal-day-select { position: absolute; inset: 0; width: 100%; cursor: pointer; }
+.cal-day-select:focus-visible { outline-offset: -3px; }
+.cal-day :is(.cal-day-number, .cal-chip, .cal-day-more) { position: relative; }
