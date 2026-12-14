@@ -27,7 +27,9 @@ export type Task = { title: string; done: boolean };
 export type EventLink = { kind: keyof typeof linkKinds; title: string; url: string };
 export type Reminder = { kind: keyof typeof reminderKinds; title: string; when: string; hours: number; done: boolean };
 export type Performance = Partial<Record<keyof typeof performanceFields, number>>;
-export type Workflow = { state?: (typeof states)[number]; tasks?: Task[]; links?: EventLink[]; reminders?: Reminder[]; performance?: Performance };
+export const forecastFields = { gross: "Vendas brutas", commission: "Comissões", expenses: "Despesas" } as const;
+export type CoverageForecast = Record<keyof typeof forecastFields, number>;
+export type Workflow = { state?: (typeof states)[number]; tasks?: Task[]; links?: EventLink[]; reminders?: Reminder[]; performance?: Performance; forecast?: CoverageForecast };
 
 const datetime = /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/;
 const object = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -46,7 +48,7 @@ export function safeLink(value: string) {
 
 export function validateWorkflow(raw: unknown): Workflow | null {
   if (!object(raw)) return null;
-  const { state, tasks = [], links = [], reminders = [], performance = {} } = raw;
+  const { state, tasks = [], links = [], reminders = [], performance = {}, forecast } = raw;
   const validState = states.find(uf => uf === state);
   if (state !== undefined && state !== "" && !validState) return null;
   if (!Array.isArray(tasks) || !Array.isArray(links) || !Array.isArray(reminders) || !object(performance)) return null;
@@ -83,7 +85,14 @@ export function validateWorkflow(raw: unknown): Workflow | null {
     if (!Object.hasOwn(performanceFields, key) || !bounded(value, 2147483647, !["coverage", "editing", "travel"].includes(key))) return null;
     checkedPerformance[key as keyof Performance] = value;
   }
+  let checkedForecast: CoverageForecast | undefined;
+  if (forecast !== undefined) {
+    if (!object(forecast) || !bounded(forecast.gross, 2147483647) ||
+      !bounded(forecast.commission, 2147483647) || !bounded(forecast.expenses, 2147483647)) return null;
+    checkedForecast = { gross: forecast.gross, commission: forecast.commission, expenses: forecast.expenses };
+  }
   return {
+    ...(checkedForecast ? { forecast: checkedForecast } : {}),
     ...(validState ? { state: validState } : {}),
     ...(raw.tasks === undefined ? {} : { tasks: checkedTasks }),
     links: checkedLinks,

@@ -253,3 +253,9 @@
 .cal-close-profit { padding-top: 9px; border-top: 1px solid var(--line); font-weight: 700; }
 .cal-close-actions { flex-wrap: wrap; }
 .cal-form-header .cal-button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+.cal-forecast-fields { display: grid; gap: 10px; padding: 0 9px 9px; }
+.cal-coverage-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.cal-coverage-table :is(th, td) { padding: 8px 4px; text-align: right; overflow-wrap: anywhere; }
+.cal-coverage-table th:first-child { text-align: left; font-weight: inherit; }
+.cal-coverage-table thead { color: var(--muted); border-bottom: 1px solid var(--line); }

@@ -1,4 +1,4 @@
-import type { Workflow } from "./workflow";
+import type { CoverageForecast, Workflow } from "./workflow";
 
 export const statuses = {
   planejado: "Planejado",
@@ -67,4 +67,17 @@ export function eventResult(event: Pick<CalendarEvent, "earnings" | "fuel" | "fo
     ticket: ratio(earnings, performance.orders),
     salesRatio: ratio(performance.sold, performance.published),
   };
+}
+
+export function compareCoverage(forecast: CoverageForecast, actual: ReturnType<typeof eventResult>) {
+  const received = forecast.gross - forecast.commission;
+  const profit = received - forecast.expenses;
+  const planned = { ...forecast, received, profit };
+  const impacts = [
+    { label: "Vendas abaixo da previsão", amount: forecast.gross - actual.gross },
+    { label: "Comissões acima da previsão", amount: actual.commission - forecast.commission },
+    { label: "Despesas acima da previsão", amount: actual.expenses - forecast.expenses },
+  ];
+  const largest = Math.max(...impacts.map(impact => impact.amount));
+  return { planned, largestImpact: impacts.filter(impact => impact.amount > 0 && impact.amount === largest) };
 }

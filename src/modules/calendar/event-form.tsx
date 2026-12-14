@@ -7,8 +7,8 @@ import { EventColorField } from "./event-color-field";
 import { deleteEvent, saveEvent } from "./actions";
 import { Checklist, LinksAndReminders, PerformanceFields } from "./workflow-fields";
 import { parseDate } from "./dates";
-import { performanceFields, suggestedTasks, validateWorkflow, type Performance } from "./workflow";
-import { eventResult, money, parseMoney, statuses, type CalendarEvent } from "./model";
+import { forecastFields, performanceFields, suggestedTasks, validateWorkflow, type Performance } from "./workflow";
+import { compareCoverage, eventResult, money, parseMoney, statuses, type CalendarEvent } from "./model";
 
 type DraftExpense = { key: string; label: string; amount: string };
 const financeFields = [
@@ -45,6 +45,13 @@ export function EventForm({ event, date, duplicate, section = 0, onDuplicate, on
     Object.entries(duplicate ? {} : event?.workflow.performance ?? {}).map(([key, value]) =>
       [key, key === "commission" ? formatInput(value) : String(value).replace(".", ",")])
   ));
+  const initialForecast = duplicate ? undefined : event?.workflow.forecast;
+  const [forecastInputs, setForecastInputs] = useState(() => ({
+    gross: initialForecast ? formatInput(initialForecast.gross) || "0,00" : "",
+    commission: initialForecast ? formatInput(initialForecast.commission) || "0,00" : "",
+    expenses: initialForecast ? formatInput(initialForecast.expenses) || "0,00" : "",
+  }));
+  const [forecastOpen, setForecastOpen] = useState(Boolean(initialForecast));
   const [error, setError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -69,6 +76,19 @@ export function EventForm({ event, date, duplicate, section = 0, onDuplicate, on
     linkedFinance: duplicate ? undefined : event?.linkedFinance,
   });
 
+  const hasForecastInput = Object.values(forecastInputs).some(value => value.trim());
+  const plannedGross = parseMoney(forecastInputs.gross.trim());
+  const plannedCommission = parseMoney(forecastInputs.commission.trim());
+  const plannedExpenses = parseMoney(forecastInputs.expenses.trim());
+  const forecast = plannedGross !== null && plannedCommission !== null && plannedExpenses !== null
+    ? { gross: plannedGross, commission: plannedCommission, expenses: plannedExpenses }
+    : undefined;
+  const comparison = forecast && compareCoverage(forecast, result);
+  const closureRows = {
+    ...forecastFields, received: "Receita após comissões", profit: "Lucro líquido",
+  };
+  const closureOrder = ["gross", "commission", "received", "expenses", "profit"] as const;
+
   function submit(form: FormData) {
     setError("");
     const chosenDate = String(form.get("event_date") ?? "");
@@ -80,7 +100,12 @@ export function EventForm({ event, date, duplicate, section = 0, onDuplicate, on
       setTab(3);
       return setError("Revise os valores da aba Desempenho.");
     }
-    const workflow = validateWorkflow({ state: form.get("state") ?? "", tasks, links, reminders, performance });
+    if (hasForecastInput && !forecast) {
+      setTab(1);
+      setForecastOpen(true);
+      return setError("Preencha os três valores da previsão. Use 0 quando não houver valor e informe até duas casas decimais.");
+    }
+    const workflow = validateWorkflow({ state: form.get("state") ?? "", tasks, links, reminders, performance, forecast });
     if (!workflow) return setError("Revise o checklist, os links HTTP/HTTPS e as datas dos lembretes.");
     form.set("workflow", JSON.stringify(workflow));
     startTransition(async () => {
@@ -169,6 +194,20 @@ export function EventForm({ event, date, duplicate, section = 0, onDuplicate, on
           <div><dt>Total de despesas</dt><dd>{money(result.expenses)}</dd></div>
           <div><dt>Lucro líquido</dt><dd>{money(result.profit)}</dd></div>
         </dl>
+        <details className="cal-color-options" open={forecastOpen} onToggle={e => setForecastOpen(e.currentTarget.open)}>
+          <summary>Previsão da cobertura <ChevronDown size={15} aria-hidden="true" /></summary>
+          <div className="cal-forecast-fields">
+            <p className="cal-help">Registre a estimativa para comparar no fechamento. Informe zero quando não houver valor. Para remover a previsão, limpe os três campos e salve.</p>
+            <div className="cal-form-grid">
+              {(Object.keys(forecastFields) as (keyof typeof forecastFields)[]).map(key => (
+                <label key={key}>{forecastFields[key]} · previsão (R$)<input inputMode="decimal" maxLength={11}
+                  value={forecastInputs[key]} placeholder="0,00"
+                  onChange={e => setForecastInputs(current => ({ ...current, [key]: e.target.value }))} /></label>
+              ))}
+            </div>
+            {comparison && <p className="cal-help">Lucro previsto <strong>{money(comparison.planned.profit)}</strong></p>}
+          </div>
+        </details>
         </section>
         <section className="cal-tab-content" hidden={tab !== 2} aria-label={tabs[2]}>
           <Checklist tasks={tasks} onChange={setTasks} />
@@ -183,17 +222,36 @@ export function EventForm({ event, date, duplicate, section = 0, onDuplicate, on
           <h3>Fechamento da cobertura</h3>
           <p className="cal-help">{event.title}</p>
           {event.linkedFinance === null && <p className="form-error" role="alert">Os lançamentos vinculados estão indisponíveis. Os valores abaixo incluem apenas os dados do evento.</p>}
-          <dl className="cal-totals cal-close-totals">
-            <div><dt>Vendas brutas</dt><dd>{money(result.gross)}</dd></div>
-            <div><dt>Comissões</dt><dd>{money(result.commission)}</dd></div>
-            <div><dt>Receita após comissões</dt><dd>{money(result.received)}</dd></div>
-            <div><dt>Despesas</dt><dd>{money(result.expenses)}</dd></div>
-            <div className="cal-close-profit"><dt>Lucro líquido</dt><dd>{money(result.profit)}</dd></div>
-          </dl>
+          {comparison ? <>
+            <table className="cal-coverage-table" aria-label="Comparação entre previsão e realizado">
+              <thead><tr><th scope="col">Indicador</th><th scope="col">Previsto</th><th scope="col">Realizado</th></tr></thead>
+              <tbody>{closureOrder.map(key => (
+                <tr key={key} className={key === "profit" ? "cal-close-profit" : undefined}>
+                  <th scope="row">{closureRows[key]}</th><td>{money(comparison.planned[key])}</td><td>{money(result[key])}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+            {event.linkedFinance !== null && <div className="cal-help">
+              <p><strong>Diferença no lucro</strong> {result.profit === comparison.planned.profit ? "Em linha com a previsão" :
+                `${money(Math.abs(result.profit - comparison.planned.profit))} ${result.profit > comparison.planned.profit ? "acima" : "abaixo"} da previsão`}</p>
+              {comparison.largestImpact.map(impact => <p key={impact.label}>{impact.label} em {money(impact.amount)}.</p>)}
+            </div>}
+          </> : <>
+            <dl className="cal-totals cal-close-totals">
+              {closureOrder.map(key => <div key={key} className={key === "profit" ? "cal-close-profit" : undefined}>
+                <dt>{closureRows[key]}</dt><dd>{money(result[key])}</dd>
+              </div>)}
+            </dl>
+            <p className="cal-help">{hasForecastInput ? "Complete os três valores da previsão para comparar." :
+              "Adicione uma previsão para comparar com os valores registrados."}</p>
+          </>}
           {event.linkedFinance && <p className="cal-help">
             Inclui os lançamentos vinculados registrados no Financeiro. Os valores mostram o resultado do evento, independentemente da data de pagamento.
           </p>}
           <div className="cal-form-actions cal-close-actions">
+            <button type="button" className="cal-button" onClick={() => { setForecastOpen(true); setTab(1); }}>
+              {forecast ? "Editar previsão" : "Preencher previsão"}
+            </button>
             <button type="button" className="cal-button" onClick={() => setTab(1)}>Editar vendas e despesas</button>
             <button type="button" className="cal-button" onClick={() => setTab(3)}>Editar comissões</button>
           </div>
