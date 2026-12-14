@@ -280,6 +280,7 @@ export function Calendar({ selected, view, today, clock, events, loadError, init
                   <button type="button" className="cal-day-number" title="Adicionar evento nesta data" aria-current={day === today ? "date" : undefined}
                     aria-label={`Novo evento em ${prettyDate(day, { dateStyle: "long" })}`} onClick={() => { setFocusedDay({ period: selected, day }); open(day); }}>
                     {Number(day.slice(-2))}
+                    <Plus className="cal-day-add-mark" size={11} aria-hidden="true" />
                   </button>
                   {view === "semana" && <span className="cal-mobile-weekday">{weekdays[index]}</span>}
                   <div className="cal-day-events">{(byDay.get(day) ?? []).slice(0, 2).map(event => eventRow(event, true))}

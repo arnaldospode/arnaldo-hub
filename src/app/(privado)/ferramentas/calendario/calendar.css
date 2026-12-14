@@ -230,3 +230,16 @@
 .cal-day :is(.cal-day-number, .cal-chip, .cal-day-more) { position: relative; }
 .cal-grid-hint { display: flex; align-items: center; gap: 6px; padding: 0 14px 9px; color: var(--muted-strong); font-size: .75rem; }
 .cal-grid-hint svg { flex: none; color: var(--accent); }
+
+.cal-day-add-mark { position: absolute; inset-block-start: 1px; inset-inline-end: 0; opacity: 0; pointer-events: none; }
+.cal-day-number:is(:hover, :focus-visible) .cal-day-add-mark,
+.cal-day[data-selected="true"] .cal-day-add-mark { opacity: 1; }
+.cal-day-number[aria-current="date"]:hover { color: var(--primary-ink); }
+.cal-form-essentials { display: grid; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.cal-color-options { border: 1px solid var(--line); border-radius: 7px; }
+.cal-color-options summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px; cursor: pointer; font-size: 13px; color: var(--muted-strong); }
+.cal-color-options[open] summary svg { transform: rotate(180deg); }
+.cal-color-options .cal-color-field { padding: 0 9px 9px; }
+@media (max-width: 700px) {
+  .cal-detail-tabs { flex-wrap: wrap; overflow: visible; }
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Copy, Plus, Trash2, X } from "lucide-react";
+import { ChevronDown, Copy, Plus, Trash2, X } from "lucide-react";
 import { EventColorField } from "./event-color-field";
 import { deleteEvent, saveEvent } from "./actions";
 import { Checklist, LinksAndReminders, PerformanceFields } from "./workflow-fields";
@@ -125,17 +125,24 @@ export function EventForm({ event, date, duplicate, section = 0, onDuplicate, on
       <fieldset disabled={pending} className="cal-form-body">
         {event && !duplicate && <input type="hidden" name="id" value={event.id} />}
         <section className="cal-tab-content" hidden={tab !== 0} aria-label={tabs[0]}>
-        <label>Nome do evento<input name="title" defaultValue={event?.title} maxLength={160} required /></label>
-        <div className="cal-form-grid">
-          <label>Data<input name="event_date" type="date" min="1900-01-01" max="9998-12-31" defaultValue={date} required /></label>
-          <label>Horário (opcional)<input name="event_time" type="time" defaultValue={event?.event_time?.slice(0, 5)} /></label>
-          {textFields.map(([field, label, limit]) => <label key={field}>{label}<input name={field} defaultValue={event?.[field]} maxLength={limit} /></label>)}
-        </div>
-        <label>Status<select aria-label="Status" name="status" defaultValue={duplicate ? "planejado" : event?.status ?? "planejado"}>
-          {Object.entries(statuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-        </select></label>
-        <EventColorField initial={event?.color} />
-        <label>Observações<textarea name="notes" defaultValue={event?.notes} maxLength={3000} rows={3} /></label>
+          <div className="cal-form-essentials">
+            <label>Nome do evento<input name="title" defaultValue={event?.title} maxLength={160} required /></label>
+            <div className="cal-form-grid">
+              <label>Data<input name="event_date" type="date" min="1900-01-01" max="9998-12-31" defaultValue={date} required /></label>
+              <label>Horário (opcional)<input name="event_time" type="time" defaultValue={event?.event_time?.slice(0, 5)} /></label>
+            </div>
+          </div>
+          <div className="cal-form-grid">
+            {textFields.map(([field, label, limit]) => <label key={field}>{label}<input name={field} defaultValue={event?.[field]} maxLength={limit} /></label>)}
+          </div>
+          <label>Status<select aria-label="Status" name="status" defaultValue={duplicate ? "planejado" : event?.status ?? "planejado"}>
+            {Object.entries(statuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+          </select></label>
+          <details className="cal-color-options">
+            <summary>Personalizar cor <ChevronDown size={15} aria-hidden="true" /></summary>
+            <EventColorField initial={event?.color} />
+          </details>
+          <label>Observações<textarea name="notes" defaultValue={event?.notes} maxLength={3000} rows={3} /></label>
         </section>
         <section className="cal-tab-content" hidden={tab !== 1} aria-label={tabs[1]}>
         <h3>Ganhos e gastos</h3>
