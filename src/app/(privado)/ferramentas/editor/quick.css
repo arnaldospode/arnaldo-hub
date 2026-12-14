@@ -94,3 +94,7 @@
 .quick-title-upload { margin-top: 9px; font-size: .8rem; }
 .quick-title-upload small { display: block; color: var(--muted-strong); overflow-wrap: anywhere; margin-top: 4px; }
 .quick-input-grid input:disabled { opacity: .66; }
+
+.quick-stage .quick-draggable { cursor: grab; touch-action: none; }
+.quick-stage .quick-draggable[data-dragging] { cursor: grabbing; }
+.quick-drag-hint { color: var(--muted-strong); font-size: .74rem; margin-block: 4px; text-align: center; }

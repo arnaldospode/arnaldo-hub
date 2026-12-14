@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { ArrowLeft, ChevronDown, Download, ImagePlus } from "lucide-react";
-import { dimensions, drawArt, initialArt, presets, typefaces, type Art, type Preset, type Typeface } from "./art";
+import { dimensions, drawArt, initialArt, photoGeometry, presets, typefaces, type Art, type Preset, type Typeface } from "./art";
 
 const templateKeys = Object.keys(presets) as Preset[];
 const fontKeys = Object.keys(typefaces) as Typeface[];
@@ -55,6 +55,8 @@ export function QuickEditor() {
   const [loadingTitle, setLoadingTitle] = useState(false);
   const [exporting, setExporting] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const drag = useRef<{ id: number; clientX: number; clientY: number; x: number; y: number; rateX: number; rateY: number } | null>(null);
+  const [dragging, setDragging] = useState(false);
   const photoVersion = useRef(0);
   const logoVersion = useRef(0);
   const titleVersion = useRef(0);
@@ -123,6 +125,40 @@ export function QuickEditor() {
       URL.revokeObjectURL(url);
       if (generation === version.current) setLoading(false);
     }
+  }
+
+  function startDrag(event: PointerEvent<HTMLCanvasElement>) {
+    const image = photo?.image ?? demo;
+    if (!image || event.button !== 0 || drag.current) return;
+    const { travelX, travelY } = photoGeometry(art, image);
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const size = dimensions[art.format];
+    drag.current = {
+      id: event.pointerId, clientX: event.clientX, clientY: event.clientY, x: art.x, y: art.y,
+      rateX: travelX >= 1 ? 200 * size.width / (bounds.width * travelX) : 0,
+      rateY: travelY >= 1 ? 200 * size.height / (bounds.height * travelY) : 0,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setDragging(true);
+  }
+
+  function movePhoto(event: PointerEvent<HTMLCanvasElement>) {
+    const moving = drag.current;
+    if (!moving || moving.id !== event.pointerId) return;
+    const limit = (value: number) => Math.min(100, Math.max(-100, value));
+    moving.x = limit(moving.x + (event.clientX - moving.clientX) * moving.rateX);
+    moving.y = limit(moving.y + (event.clientY - moving.clientY) * moving.rateY);
+    moving.clientX = event.clientX;
+    moving.clientY = event.clientY;
+    const x = Math.round(moving.x);
+    const y = Math.round(moving.y);
+    setArt(previous => previous.x === x && previous.y === y ? previous : { ...previous, x, y });
+  }
+
+  function stopDrag(event: PointerEvent<HTMLCanvasElement>) {
+    if (drag.current?.id !== event.pointerId) return;
+    drag.current = null;
+    setDragging(false);
   }
 
   async function download() {
@@ -280,8 +316,12 @@ export function QuickEditor() {
         </div>
         {error && <p className="quick-error" role="alert">{error}</p>}
         <div className="quick-stage">
-          <canvas ref={canvas} width={width} height={height} aria-label={`Prévia da arte: ${titleImage ? "título em imagem" : art.title + " " + art.highlight} ${art.event}`} role="img" />
+          <canvas ref={canvas} width={width} height={height} className={photo || demo ? "quick-draggable" : undefined}
+            data-dragging={dragging || undefined} aria-describedby="quick-photo-drag"
+            onPointerDown={startDrag} onPointerMove={movePhoto} onPointerUp={stopDrag}
+            onPointerCancel={stopDrag} onLostPointerCapture={stopDrag} aria-label={`Prévia da arte: ${titleImage ? "título em imagem" : art.title + " " + art.highlight} ${art.event}`} role="img" />
         </div>
+        <p className="quick-drag-hint" id="quick-photo-drag">Arraste a foto para ajustar o enquadramento.</p>
         <div className="quick-preview-note"><span>{width} × {height}</span>{!photo && <span>Foto demonstrativa</span>}</div>
       </section>
     </div>

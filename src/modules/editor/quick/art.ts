@@ -106,6 +106,35 @@ function text(ctx: CanvasRenderingContext2D, value: string, x: number, y: number
   ctx.fillText(value, x, y, maxWidth);
 }
 
+function photoFrame(art: Art) {
+  const { width, height } = dimensions[art.format];
+  const { layout } = presets[art.preset];
+  const full = layout === "arena" || layout === "classico" || layout === "noturno";
+  const editorial = layout === "editorial";
+  const panel = layout === "placar";
+  const lateral = layout === "lateral";
+  const windowed = layout === "janela";
+  const margin = editorial ? 48 : windowed ? 76 : 0;
+  const photoLeft = lateral ? 190 : margin;
+  const photoWidth = width - photoLeft - margin;
+  const photoHeight = editorial ? height - 2 * margin : full ? height : Math.round(height * (windowed ? .51 : lateral ? .69 : panel ? .58 : .61));
+  return { left: photoLeft, top: margin, width: photoWidth, height: photoHeight };
+}
+
+export function photoGeometry(art: Art, photo: HTMLImageElement) {
+  const frame = photoFrame(art);
+  const scale = Math.max(frame.width / photo.naturalWidth, frame.height / photo.naturalHeight) * art.zoom / 100;
+  const w = photo.naturalWidth * scale;
+  const h = photo.naturalHeight * scale;
+  const travelX = Math.abs(w - frame.width);
+  const travelY = Math.abs(h - frame.height);
+  return {
+    w, h, travelX, travelY,
+    x: (frame.width - w) / 2 + travelX * art.x / 200,
+    y: (frame.height - h) / 2 + travelY * art.y / 200,
+  };
+}
+
 export function drawArt(canvas: HTMLCanvasElement, art: Art, photo?: HTMLImageElement, logo?: HTMLImageElement, titleImage?: HTMLImageElement) {
   const { width, height } = dimensions[art.format];
   if (canvas.width !== width) canvas.width = width;
@@ -121,10 +150,7 @@ export function drawArt(canvas: HTMLCanvasElement, art: Art, photo?: HTMLImageEl
   const lateral = layout === "lateral";
   const night = layout === "noturno";
   const windowed = layout === "janela";
-  const margin = editorial ? 48 : windowed ? 76 : 0;
-  const photoLeft = lateral ? 190 : margin;
-  const photoWidth = width - photoLeft - margin;
-  const photoHeight = editorial ? height - 2 * margin : arena || night ? height : Math.round(height * (windowed ? .51 : lateral ? .69 : panel ? .58 : .61));
+  const { left: photoLeft, top: margin, width: photoWidth, height: photoHeight } = photoFrame(art);
   ctx.fillStyle = background;
   ctx.fillRect(0, 0, width, height);
   ctx.save();
@@ -133,11 +159,7 @@ export function drawArt(canvas: HTMLCanvasElement, art: Art, photo?: HTMLImageEl
   ctx.rect(0, 0, photoWidth, photoHeight);
   ctx.clip();
   if (photo) {
-    const scale = Math.max(photoWidth / photo.naturalWidth, photoHeight / photo.naturalHeight) * art.zoom / 100;
-    const w = photo.naturalWidth * scale;
-    const h = photo.naturalHeight * scale;
-    const x = (photoWidth - w) / 2 + Math.abs(w - photoWidth) * art.x / 200;
-    const y = (photoHeight - h) / 2 + Math.abs(h - photoHeight) * art.y / 200;
+    const { x, y, w, h } = photoGeometry(art, photo);
     ctx.drawImage(photo, x, y, w, h);
 
     const bottom = Math.min(photoHeight, y + h);
