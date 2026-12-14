@@ -248,3 +248,8 @@
 .cal-city-suggestions { position: absolute; z-index: 1; inset-inline: 0; top: 100%; margin: 3px 0 0; padding: 4px; border: 1px solid var(--control-line); border-radius: 8px; background: var(--surface); box-shadow: var(--shadow-card); }
 .cal-city-suggestions li { padding: 8px; overflow-wrap: anywhere; font-size: .82rem; cursor: pointer; }
 .cal-city-suggestions li:is(:hover, [aria-selected="true"]) { background: var(--accent-soft); color: var(--accent); }
+
+.cal-close-totals { padding: 12px; border: 1px solid var(--line); border-radius: 8px; gap: 9px; }
+.cal-close-profit { padding-top: 9px; border-top: 1px solid var(--line); font-weight: 700; }
+.cal-close-actions { flex-wrap: wrap; }
+.cal-form-header .cal-button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }

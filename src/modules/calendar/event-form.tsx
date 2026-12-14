@@ -117,7 +117,11 @@ export function EventForm({ event, date, duplicate, section = 0, onDuplicate, on
     <form noValidate onSubmit={event => { event.preventDefault(); submit(new FormData(event.currentTarget)); }} className="cal-form">
       <div className="cal-form-header">
         <h2 id="calendar-dialog-title">{duplicate ? "Duplicar evento" : event ? "Editar evento" : "Novo evento"}</h2>
-        <button className="icon-button" type="button" aria-label="Fechar" onClick={onClose} disabled={pending}><X size={18} /></button>
+        <div className="cal-form-actions">
+          {event && !duplicate && <button className="cal-button" type="button" aria-pressed={tab === tabs.length}
+            onClick={() => setTab(tabs.length)}>Fechar cobertura</button>}
+          <button className="icon-button" type="button" aria-label="Fechar" onClick={onClose} disabled={pending}><X size={18} /></button>
+        </div>
       </div>
       <div className="cal-detail-tabs" role="group" aria-label="Seções do evento">
         {tabs.map((label, index) => <button key={label} type="button" className="cal-button"
@@ -175,6 +179,25 @@ export function EventForm({ event, date, duplicate, section = 0, onDuplicate, on
         <section className="cal-tab-content" hidden={tab !== 4} aria-label={tabs[4]}>
           <LinksAndReminders links={links} reminders={reminders} setLinks={setLinks} setReminders={setReminders} />
         </section>
+        {event && !duplicate && <section className="cal-tab-content" hidden={tab !== tabs.length} aria-label="Fechamento da cobertura">
+          <h3>Fechamento da cobertura</h3>
+          <p className="cal-help">{event.title}</p>
+          {event.linkedFinance === null && <p className="form-error" role="alert">Os lançamentos vinculados estão indisponíveis. Os valores abaixo incluem apenas os dados do evento.</p>}
+          <dl className="cal-totals cal-close-totals">
+            <div><dt>Vendas brutas</dt><dd>{money(result.gross)}</dd></div>
+            <div><dt>Comissões</dt><dd>{money(result.commission)}</dd></div>
+            <div><dt>Receita após comissões</dt><dd>{money(result.received)}</dd></div>
+            <div><dt>Despesas</dt><dd>{money(result.expenses)}</dd></div>
+            <div className="cal-close-profit"><dt>Lucro líquido</dt><dd>{money(result.profit)}</dd></div>
+          </dl>
+          {event.linkedFinance && <p className="cal-help">
+            Inclui os lançamentos vinculados registrados no Financeiro. Os valores mostram o resultado do evento, independentemente da data de pagamento.
+          </p>}
+          <div className="cal-form-actions cal-close-actions">
+            <button type="button" className="cal-button" onClick={() => setTab(1)}>Editar vendas e despesas</button>
+            <button type="button" className="cal-button" onClick={() => setTab(3)}>Editar comissões</button>
+          </div>
+        </section>}
       </fieldset>
       {error && <p role="alert" className="form-error cal-form-message">{error}</p>}
       {confirmDelete && <div className="cal-form-message" role="alert">Excluir este evento e seus valores financeiros?

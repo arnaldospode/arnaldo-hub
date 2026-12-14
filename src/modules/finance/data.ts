@@ -32,7 +32,8 @@ export async function loadFinance(userId:string):Promise<FinancialData|null>{
 
 type Linked = Pick<Entry,"event_id"|"kind"|"gross"|"fee"|"state">;
 export async function linkedEventTotals(db:DB, userId:string) {
-  const { rows }=await financeRows<Linked>(db,"finance_entries","event_id,kind,gross,fee,state",userId,"id");
+  const { rows, error }=await financeRows<Linked>(db,"finance_entries","event_id,kind,gross,fee,state",userId,"id");
+  if (error) return null;
   const result=new Map<string,{earnings:number;fees:number;expenses:number}>();
   for(const row of rows){
     if(!row.event_id||row.state!=="pendente")continue;

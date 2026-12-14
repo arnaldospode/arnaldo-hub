@@ -31,7 +31,7 @@ export type CalendarEvent = {
   lodging: number;
   extras: Expense[];
   workflow: Workflow;
-  linkedFinance?: { earnings: number; fees: number; expenses: number };
+  linkedFinance?: { earnings: number; fees: number; expenses: number } | null;
 };
 
 const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
@@ -62,7 +62,7 @@ export function eventResult(event: Pick<CalendarEvent, "earnings" | "fuel" | "fo
   const ratio = (value: number | undefined, denominator: number | undefined) =>
     value !== undefined && denominator && denominator > 0 ? value / denominator : null;
   return {
-    commission, received, expenses, profit, hours,
+    gross: earnings, commission, received, expenses, profit, hours,
     profitPerHour: ratio(profit, hours),
     ticket: ratio(earnings, performance.orders),
     salesRatio: ratio(performance.sold, performance.published),
