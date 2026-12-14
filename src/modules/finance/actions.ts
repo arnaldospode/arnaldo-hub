@@ -22,7 +22,7 @@ const hex=z.string().regex(/^#[a-f\d]{6}$/i);
 type Result={ok:true}|{error:string};
 const invalid={error:"Revise os campos do formulário."};
 const unavailable={error:"Não foi possível concluir a operação. Confira os dados e tente novamente."};
-function refresh(){ revalidatePath(route);revalidatePath("/ferramentas/calendario"); }
+function refresh(){ revalidatePath(route);revalidatePath("/ferramentas/calendario");revalidatePath("/painel"); }
 
 const investment=z.object({purchase:date, resale:cents, warranty:text(120), depreciation:z.number().min(0).max(100)});
 const entrySchema=z.object({
