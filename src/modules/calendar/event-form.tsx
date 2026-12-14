@@ -128,7 +128,7 @@ export function EventForm({ event, date, duplicate, section = 0, onDuplicate, on
         <label>Nome do evento<input name="title" defaultValue={event?.title} maxLength={160} required /></label>
         <div className="cal-form-grid">
           <label>Data<input name="event_date" type="date" min="1900-01-01" max="9998-12-31" defaultValue={date} required /></label>
-          <label>Horário<input name="event_time" type="time" defaultValue={event?.event_time?.slice(0, 5)} /></label>
+          <label>Horário (opcional)<input name="event_time" type="time" defaultValue={event?.event_time?.slice(0, 5)} /></label>
           {textFields.map(([field, label, limit]) => <label key={field}>{label}<input name={field} defaultValue={event?.[field]} maxLength={limit} /></label>)}
         </div>
         <label>Status<select aria-label="Status" name="status" defaultValue={duplicate ? "planejado" : event?.status ?? "planejado"}>

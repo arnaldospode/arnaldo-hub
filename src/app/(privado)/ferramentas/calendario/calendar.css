@@ -192,3 +192,34 @@
 .cal-toolbar { padding: 14px; }
 .cal-form :is(input,select,textarea), .cal-filter-search { border-color: var(--control-line); }
 .cal-event-row:hover { background: var(--hover); }
+
+.cal-day[data-today="true"] { background: var(--accent-soft); }
+.cal-day[data-drop="true"] { box-shadow: inset 0 0 0 2px var(--accent); background: var(--accent-soft); }
+.cal-movable { cursor: grab; touch-action: none; user-select: none; }
+.cal-movable:active { cursor: grabbing; }
+.cal-event-row[data-status], .cal-chip[data-status] { --event-status-color: #64748b; }
+:is(.cal-event-row,.cal-chip)[data-status="planejado"] { --event-status-color: #3b82f6; }
+:is(.cal-event-row,.cal-chip)[data-status="confirmado"] { --event-status-color: #15803d; }
+:is(.cal-event-row,.cal-chip)[data-status="fotografado"] { --event-status-color: #0f766e; }
+:is(.cal-event-row,.cal-chip)[data-status="em_edicao"] { --event-status-color: #c16a0a; }
+:is(.cal-event-row,.cal-chip)[data-status="pronto_publicacao"] { --event-status-color: #7c3aed; }
+:is(.cal-event-row,.cal-chip)[data-status="publicado"] { --event-status-color: #be185d; }
+:is(.cal-event-row,.cal-chip)[data-status="finalizado"] { --event-status-color: #475569; }
+:is(.cal-event-row,.cal-chip)[data-status="cancelado"] { --event-status-color: #dc2626; }
+:is(.cal-event-row,.cal-chip)[data-status] .cal-dot { background: var(--event-status-color); outline: none; }
+.cal-chip[data-status] { border-inline-start: 2px solid var(--event-status-color); }
+.cal-event-row[data-status] .cal-status { padding: 3px 6px; border-radius: 4px; background: color-mix(in srgb, var(--event-status-color) 12%, var(--surface)); color: var(--ink); }
+.cal-upcoming .cal-event-row { padding-block: 6px; }
+.cal-month-finance { margin-top: 14px; padding: 12px; }
+.cal-month-finance h2 { font-size: .9rem; font-weight: 700; }
+.cal-month-finance h2 span { margin-inline-start: 6px; color: var(--muted-strong); font-size: .78rem; font-weight: 500; }
+.cal-month-finance dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 9px; }
+.cal-month-finance dt { color: var(--muted-strong); font-size: .73rem; }
+.cal-month-finance dd { font-size: .86rem; font-weight: 700; overflow-wrap: anywhere; }
+
+@media (max-width: 700px) {
+  .cal-grid-mes .cal-day { min-height: 68px; }
+  .cal-grid-mes .cal-day-number { width: 32px; height: 32px; }
+  .cal-grid-mes .cal-movable { min-width: 26px; min-height: 22px; justify-content: center; }
+  .cal-upcoming .cal-event-row { min-height: 42px; }
+}
