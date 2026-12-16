@@ -1,3 +1,4 @@
+import type { Regime } from "@/modules/finance/model";
 import { dateKey, monthStart, prettyDate, shiftDays, shiftMonths } from "@/modules/calendar/dates";
 
 export const chartPeriods = {
@@ -9,7 +10,7 @@ export type DailyBalance = { date: string; revenue: number; expenses: number };
 
 const dateOf = (key: string) => new Date(key + "T00:00:00Z");
 
-export function chartRange(today: string, period: ChartPeriod) {
+export function chartRange(today: string, period: ChartPeriod, regime: Regime = "caixa") {
   const current = monthStart(dateOf(today));
   if (period === "previous") {
     return { start: dateKey(shiftMonths(current, -1)), end: dateKey(shiftDays(current, -1)) };
@@ -20,15 +21,17 @@ export function chartRange(today: string, period: ChartPeriod) {
     semester: dateKey(shiftMonths(current, -5)),
     year: today.slice(0, 4) + "-01-01",
   }[period];
-  return { start, end: today };
+  const end = regime === "caixa" ? today : period === "year" ? today.slice(0, 4) + "-12-31" :
+    dateKey(shiftDays(shiftMonths(current, 1), -1));
+  return { start, end };
 }
 
 export function firstFinanceDate(today: string) {
   return [chartRange(today, "semester").start, chartRange(today, "year").start].sort()[0];
 }
 
-export function financeSeries(rows: DailyBalance[], today: string, period: ChartPeriod) {
-  const { start, end } = chartRange(today, period);
+export function financeSeries(rows: DailyBalance[], today: string, period: ChartPeriod, regime: Regime = "caixa") {
+  const { start, end } = chartRange(today, period, regime);
   const daily = period === "current" || period === "previous";
   const bucket = (date: string) => daily ? date : date.slice(0, 7) + "-01";
   const points = [];
@@ -53,8 +56,8 @@ export function financeSeries(rows: DailyBalance[], today: string, period: Chart
   return points;
 }
 
-export function monthTotals(rows: DailyBalance[], today: string, period: "current" | "previous") {
-  const points = financeSeries(rows, today, period);
+export function monthTotals(rows: DailyBalance[], today: string, period: "current" | "previous", regime: Regime = "caixa") {
+  const points = financeSeries(rows, today, period, regime);
   return points.reduce((totals, point) => ({
     revenue: totals.revenue + point.revenue,
     expenses: totals.expenses + point.expenses,

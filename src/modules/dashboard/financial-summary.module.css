@@ -16,6 +16,7 @@
   gap: 10px 16px;
 }
 
+.summaryActions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
 .heading h2 { font-size: 1.18rem; font-weight: 740; letter-spacing: -.025em; }
 .heading p, .graphHeader p, .metric small, .axis, .labels, .empty { color: var(--muted-strong); font-size: .81rem; }
 .heading a { color: var(--accent); font-size: .82rem; font-weight: 650; display: inline-flex; align-items: center; gap: 4px; min-height: 36px; }

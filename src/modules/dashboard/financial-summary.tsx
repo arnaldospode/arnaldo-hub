@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowDownLeft, ArrowUpRight, CalendarDays, Wallet } from "lucide-react";
 import { useId, useRef, useState, type CSSProperties } from "react";
+import type { Regime } from "@/modules/finance/model";
 import { money } from "@/modules/calendar/model";
 import { chartPeriods, financeSeries, monthTotals, type ChartPeriod, type DailyBalance } from "./monthly-finance";
 import styles from "./financial-summary.module.css";
@@ -88,7 +89,7 @@ function FinanceChart({ points, empty }: { points: ReturnType<typeof financeSeri
         </svg>
         {!empty && displayOrder.map(({ key }) => <span key={key} className={`${styles.dot} ${styles[key]}`} aria-hidden="true"
           style={{ left: `${xAt(active) / width * 100}%`, top: `${yAt(point[key]) / height * 100}%` }} />)}
-        {empty ? <p className={styles.chartEmpty}>Sem movimentações confirmadas neste período</p> : <>
+        {empty ? <p className={styles.chartEmpty}>Sem movimentações neste período</p> : <>
           <div className={styles.targets} onBlur={event => {
             if (!event.currentTarget.contains(event.relatedTarget)) setSelected(null);
           }}>
@@ -122,12 +123,14 @@ function FinanceChart({ points, empty }: { points: ReturnType<typeof financeSeri
   </>;
 }
 
-export function FinancialSummary({ rows, today }: { rows: DailyBalance[] | null; today: string }) {
+export function FinancialSummary({ rows, today }: { rows: Record<Regime, DailyBalance[] | null>; today: string }) {
+  const [regime, setRegime] = useState<Regime>("competencia");
+  const balances = rows[regime];
   const [period, setPeriod] = useState<ChartPeriod>("current");
   const [mode, setMode] = useState<ChartMode>("cumulative");
-  const current = monthTotals(rows ?? [], today, "current");
-  const previous = monthTotals(rows ?? [], today, "previous");
-  const series = financeSeries(rows ?? [], today, period);
+  const current = monthTotals(balances ?? [], today, "current", regime);
+  const previous = monthTotals(balances ?? [], today, "previous", regime);
+  const series = financeSeries(balances ?? [], today, period, regime);
   const hasMovements = series.some(point => point.revenue !== 0 || point.expenses !== 0);
   let revenue = 0;
   let expenses = 0;
@@ -139,10 +142,20 @@ export function FinancialSummary({ rows, today }: { rows: DailyBalance[] | null;
   const intervalLabel = period === "current" || period === "previous" ? "Por dia" : "Por mês";
   return <section className={styles.summary} aria-labelledby="dashboard-finance-title">
     <header className={styles.heading}>
-      <div><h2 id="dashboard-finance-title">Resumo financeiro</h2><p>Recebimentos e pagamentos confirmados</p></div>
-      <Link href="/ferramentas/financeiro">Abrir Financeiro <ArrowUpRight size={15} aria-hidden="true" /></Link>
+      <div><h2 id="dashboard-finance-title">Resumo financeiro</h2>
+        <p>{regime === "competencia" ? "Receitas e despesas por data de competência" : "Recebimentos e pagamentos confirmados"}</p>
+      </div>
+      <div className={styles.summaryActions}>
+        <label className={styles.period}>
+          <select aria-label="Regime do resumo financeiro" value={regime} onChange={event => setRegime(event.target.value as Regime)}>
+            <option value="competencia">Competência</option>
+            <option value="caixa">Caixa</option>
+          </select>
+        </label>
+        <Link href="/ferramentas/financeiro">Abrir Financeiro <ArrowUpRight size={15} aria-hidden="true" /></Link>
+      </div>
     </header>
-    {rows === null ? <p className={styles.empty} role="status">Não foi possível carregar o resumo financeiro agora.</p> : <>
+    {balances === null ? <p className={styles.empty} role="status">Não foi possível carregar o resumo financeiro agora.</p> : <>
       <div className={styles.metrics}>
         {metrics.map(({ key, card, icon: Icon }) => {
           const baseline = previous[key];
@@ -170,7 +183,7 @@ export function FinancialSummary({ rows, today }: { rows: DailyBalance[] | null;
           <button type="button" aria-pressed={mode === "cumulative"} onClick={() => setMode("cumulative")}>Acumulado</button>
           <button type="button" aria-pressed={mode === "interval"} onClick={() => setMode("interval")}>{intervalLabel}</button>
         </div>
-        <FinanceChart key={`${period}-${today}-${mode}`} points={points} empty={!hasMovements} />
+        <FinanceChart key={`${regime}-${period}-${today}-${mode}`} points={points} empty={!hasMovements} />
       </section>
     </>}
   </section>;
