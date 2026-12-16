@@ -12,6 +12,8 @@ import { prettyDate } from "@/modules/calendar/dates";
 import { validateWorkflow } from "@/modules/calendar/workflow";
 import { money } from "@/modules/calendar/model";
 import { financeOverview, overviewPeriod, scheduleOverview } from "@/modules/dashboard/data";
+import { dashboardFinance } from "@/modules/dashboard/finance-data";
+import { FinancialSummary } from "@/modules/dashboard/financial-summary";
 import styles from "./overview.module.css";
 
 const calendar = "/ferramentas/calendario";
@@ -61,6 +63,13 @@ async function Overview({ userId }: { userId: string }) {
   </div>;
 }
 
+async function MonthlyFinance({ userId }: { userId: string }) {
+  const db = await createSupabase();
+  const { today } = overviewPeriod();
+  const rows = await dashboardFinance(db, userId, today);
+  return <FinancialSummary rows={rows} today={today} />;
+}
+
 export const metadata: Metadata = { title: "Visão geral" };
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ erro?: string }> }) {
@@ -78,6 +87,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <p>Acompanhe suas coberturas, lembretes e próximos vencimentos.</p>
         </div>
       </section>
+
+      <Suspense fallback={<p className={styles.loading} role="status">Carregando resumo financeiro…</p>}>
+        <MonthlyFinance userId={user.id} />
+      </Suspense>
 
       <Suspense fallback={<p className={styles.loading} role="status">Carregando sua visão geral…</p>}>
         <Overview userId={user.id} />
