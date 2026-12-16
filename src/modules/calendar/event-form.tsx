@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
-import { ChevronDown, Copy, Plus, Trash2, X } from "lucide-react";
+import { ChevronDown, Copy, ImagePlus, Plus, Trash2, X } from "lucide-react";
 import { EventLocation } from "./event-location";
 import { EventColorField } from "./event-color-field";
 import { deleteEvent, saveEvent } from "./actions";
@@ -153,6 +154,12 @@ export function EventForm({ event, date, duplicate, section = 0, onDuplicate, on
           aria-pressed={tab === index} onClick={() => setTab(index)}>{label}</button>)}
       </div>
       <fieldset disabled={pending} className="cal-form-body">
+        {event && !duplicate && !pending && (
+          <Link className="cal-button cal-create-art" href={`/ferramentas/editor?evento=${event.id}`} prefetch={false}
+            title="Usa os dados salvos do evento">
+            <ImagePlus size={16} aria-hidden="true" /> Criar arte de divulgação
+          </Link>
+        )}
         {event && !duplicate && <input type="hidden" name="id" value={event.id} />}
         <section className="cal-tab-content" hidden={tab !== 0} aria-label={tabs[0]}>
           <div className="cal-form-essentials">

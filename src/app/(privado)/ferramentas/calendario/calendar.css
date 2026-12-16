@@ -259,3 +259,5 @@
 .cal-coverage-table :is(th, td) { padding: 8px 4px; text-align: right; overflow-wrap: anywhere; }
 .cal-coverage-table th:first-child { text-align: left; font-weight: inherit; }
 .cal-coverage-table thead { color: var(--muted); border-bottom: 1px solid var(--line); }
+
+.cal-create-art { justify-self: start; }

@@ -11,8 +11,8 @@ const accept = "image/jpeg,image/png,image/webp";
 const titleAccept = "image/png,image/webp";
 type LocalImage = { name: string; image: HTMLImageElement };
 const textFields = [
-  ["title", "Título", 65], ["highlight", "Destaque", 65], ["event", "Nome do evento", 115],
-  ["date", "Data", 55], ["venue", "Local", 85], ["cta", "Chamada para ação", 80],
+  ["title", "Título", 65], ["highlight", "Destaque", 65], ["event", "Nome do evento", 160],
+  ["date", "Data", 55], ["venue", "Local", 160], ["cta", "Chamada para ação", 80],
 ] as const;
 
 function Range({ label, min, max, value, change }: {
@@ -43,8 +43,12 @@ function loadFonts(font: Typeface) {
   ]);
 }
 
-export function QuickEditor() {
-  const [art, setArt] = useState(initialArt);
+export function QuickEditor({ eventDetails, calendarHref, eventUnavailable = false }: {
+  eventDetails?: Pick<Art, "event" | "date" | "venue">;
+  calendarHref?: string;
+  eventUnavailable?: boolean;
+}) {
+  const [art, setArt] = useState(() => ({ ...initialArt, ...eventDetails }));
   const [demo, setDemo] = useState<HTMLImageElement>();
   const [photo, setPhoto] = useState<LocalImage>();
   const [logo, setLogo] = useState<LocalImage>();
@@ -191,7 +195,9 @@ export function QuickEditor() {
   return <section className="quick-editor">
     <header className="quick-header">
       <div>
-        <Link href="/painel" className="back-link"><ArrowLeft size={16} aria-hidden="true" /> Painel</Link>
+        <Link href={calendarHref ?? (eventUnavailable ? "/ferramentas/calendario" : "/painel")} className="back-link">
+          <ArrowLeft size={16} aria-hidden="true" /> {calendarHref || eventUnavailable ? "Calendário" : "Painel"}
+        </Link>
         <h1>Editor de Artes</h1>
         <p>Escolha um modelo, insira sua foto e baixe a arte.</p>
       </div>
@@ -204,6 +210,9 @@ export function QuickEditor() {
       </details>
     </header>
 
+    {eventUnavailable && <p className="form-error" role="alert">
+      Não foi possível carregar os dados do evento. Você pode preencher a arte manualmente.
+    </p>}
     <div className="quick-layout">
       <div className="quick-fields">
         <fieldset className="quick-models">
