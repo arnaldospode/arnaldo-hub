@@ -28,6 +28,13 @@ O cadastro começa com confirmação por e-mail e 168 horas de acesso gratuito, 
 7. Configure `BILLING_ASAAS_MODE=sandbox`, `ASAAS_SANDBOX_API_KEY` e `ASAAS_SANDBOX_WEBHOOK_TOKEN`. Gere um token aleatório exclusivo com pelo menos 32 caracteres. No painel Sandbox do Asaas, cadastre o webhook na URL HTTPS da prévia terminada em `/api/billing/asaas`, com o mesmo token. Selecione eventos de pagamento, especialmente confirmação, recebimento, vencimento, recusa e estorno, e de cancelamento/expiração de Checkout. Garanta que o endpoint esteja acessível ao Asaas.
 8. Teste cadastro, confirmação, checkout antecipado, pagamento de teste, expiração, renovação, cancelamento e restauração. Veja a confirmação nos registros do Asaas e no perfil. O aplicativo usa a confirmação verificada no Asaas como fonte para liberar o acesso pago. O horário de expiração do teste é independente da cobrança. Como a API trabalha com vencimento por data, o checkout antecipado programa a primeira cobrança para o dia civil seguinte ao fim do teste, no fuso de São Paulo.
 
+## Produção com teste grátis e sem cobranças
+
+1. No Supabase de produção, verifique se `public.billing_configuration` e `public.hub_account_access()` existem. Aplique as migrações de cobrança e de acesso comercial na ordem indicada, somente se ainda estiverem pendentes.
+2. Configure a confirmação de e-mail e o modelo **Confirm signup** conforme a homologação. Use `https://fotografoesportivohub.com.br` como origem e autorize o redirecionamento exato `https://fotografoesportivohub.com.br/login/confirmar-cadastro`.
+3. Cadastre no banco a versão e as URLs HTTPS dos documentos aprovados. Use as mesmas três informações nas variáveis `BILLING_TERMS_VERSION`, `BILLING_TERMS_URL` e `BILLING_PRIVACY_URL` da Vercel em **Production**. Habilite o cadastro no banco com `signup_enabled=true` e na Vercel com `BILLING_SIGNUP_ENABLED=true`. Reimplante o site.
+4. Mantenha `BILLING_ASAAS_MODE` ausente. Nesta fase, não é necessário configurar chaves do Asaas, webhook, nem a chave secreta de cobrança do Supabase. Confirme que uma conta de teste recebe o e-mail, entra sem cartão e perde acesso às ferramentas após expirar. O período deve contar da confirmação do e-mail.
+
 ## Produção
 
 A ativação de cobranças reais requer aprovação e homologação no Sandbox. O modo comercial real usa `BILLING_ASAAS_MODE=production`, `ASAAS_API_KEY` e `ASAAS_WEBHOOK_TOKEN` de produção, além do banco, documentos, origem e webhook do domínio oficial. Faça a configuração de e-mail correspondente ao domínio antes de habilitar o cadastro. O controle de acesso do banco continua ativo para usuários e arquivos privados. Contas expiradas mantêm os dados e podem entrar para gerenciar a assinatura.

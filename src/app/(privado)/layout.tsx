@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { gateway } from "@/modules/billing/server";
 import { trialDaysLeft } from "@/modules/billing/model";
 import { WorkspaceShell } from "@/components/workspace-shell";
 import { requireAccount } from "@/lib/auth";
@@ -14,6 +15,6 @@ export default async function PrivateLayout({ children }: { children: React.Reac
 
   return <WorkspaceShell email={email} name={accountName(user,profile)} avatar={profile?.avatar_id}>{days > 0 && !state.paid && !state.privileged && <aside className="trial-notice" aria-label="Período gratuito">
     <span>{days === 1 ? "Seu teste gratuito termina em até 1 dia." : days <= 3 ? `Seu teste gratuito termina em ${days} dias.` : `${days} dias de teste restantes`}</span>
-    <Link href="/assinatura">Assinar agora</Link>
+    <Link href="/assinatura">{gateway() ? "Assinar agora" : "Ver meu período de teste"}</Link>
   </aside>}{children}</WorkspaceShell>;
 }

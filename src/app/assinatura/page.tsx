@@ -47,6 +47,22 @@ async function readBilling(userId: string) {
 
 export default async function SubscriptionPage({ searchParams }: { searchParams:Promise<{ retorno?:string }> }) {
   const { user, state } = await requireAccount();
+  if (!gateway()) {
+    const expires = state.trialEndsAt;
+    const date = expires ? new Intl.DateTimeFormat("pt-BR", {
+      dateStyle: "long", timeStyle: "short", timeZone: "America/Sao_Paulo",
+    }).format(new Date(expires)) : null;
+    return <main className="profile-page subscription-page">
+      <header className="profile-heading"><Brand /><h1>{state.access ? "Meu acesso" : "Seu teste gratuito terminou"}</h1></header>
+      <section className="profile-card grid gap-4">
+        {state.access ? <p>{date ? `Seu período gratuito termina em ${date} (horário de Brasília).` : "Sua conta tem acesso ao Hub."}</p>
+          : <p>O acesso às ferramentas está suspenso. Seus eventos, projetos e lançamentos continuam guardados.</p>}
+        <p>As assinaturas serão liberadas em uma próxima etapa.</p>
+        {state.access && <Link className="auth-link" href="/painel">Voltar ao painel</Link>}
+        <form action={signOut}><button className="auth-link">Sair</button></form>
+      </section>
+    </main>;
+  }
   const [{ retorno }, billing] = await Promise.all([searchParams,readBilling(user.id)]);
   const { terms, privacy } = legalUrls();
   const open = billing?.history.find(item=>!item.cancelled_at);
