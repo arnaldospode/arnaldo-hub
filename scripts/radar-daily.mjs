@@ -3,7 +3,7 @@ import { pathToFileURL } from "node:url";
 import { z } from "zod";
 
 const sports = ["Corrida de rua", "Futebol de campo", "Futsal"];
-const states = new Set(["RS", "Rio Grande do Sul"]);
+const states = { RS: "RS", "Rio Grande do Sul": "RS" };
 const https = z.url({protocol:/^https$/}).max(1500).refine(value => {
   const url = new URL(value);
   return !url.username && !url.password && (!url.port || url.port === "443");
@@ -40,7 +40,8 @@ function documents(text) {
   });
 }
 
-export function extractEvents(body,source,today) {
+/** @param {Record<string, string>} regions */
+export function extractEvents(body,source,today,regions = states) {
   const expected = new URL(source.url);
   const found = new Map();
   const ambiguous = new Set();
@@ -49,7 +50,10 @@ export function extractEvents(body,source,today) {
     const location = records(node.location).find(place => place?.address?.addressLocality);
     const address = location?.address;
     const country = str(typeof address?.addressCountry === "object" ? address.addressCountry.name : address?.addressCountry);
-    if (!states.has(str(address?.addressRegion)) || (country && !["BR","Brasil","Brazil"].includes(country))) continue;
+    const region = str(address?.addressRegion);
+    const state = Object.hasOwn(regions, region) ? regions[region] : null;
+    if (!state || (country && !["BR","Brasil","Brazil"].includes(country))) continue;
+    if (source.requireSport && str(node.sport).toLocaleLowerCase("pt-BR") !== source.sport.toLocaleLowerCase("pt-BR")) continue;
     const date = str(node.startDate).slice(0,10);
     const start = str(node.startDate);
     const status = str(node.eventStatus).split("/").pop();
@@ -71,7 +75,7 @@ export function extractEvents(body,source,today) {
     const coordinate = (number,max) => typeof number === "number" || /^-?\d+(?:\.\d+)?$/.test(str(number)) ? Math.abs(Number(number)) <= max : false;
     const hasGeo = coordinate(latitude,90) && coordinate(longitude,180);
     const event = {
-      title, city, state:"RS", sport:source.sport, event_date:date, event_time:time.test(start.slice(11,16)) ? start.slice(11,16) : null,
+      title, city, state, sport:source.sport, event_date:date, event_time:time.test(start.slice(11,16)) ? start.slice(11,16) : null,
       venue:limited(address.streetAddress || location.name,160), organizer:limited(records(node.organizer)[0]?.name,160),
       source_url:link.href, confidence, latitude:hasGeo ? Number(latitude) : null, longitude:hasGeo ? Number(longitude) : null,
     };
@@ -111,8 +115,8 @@ export function extractReviewedEvents(raw, today) {
   return [...events.values()];
 }
 
-async function download(source) {
-  const response = await fetch(source.url,{redirect:"error",signal:AbortSignal.timeout(15000),headers:{Accept:"application/ld+json, application/json, text/html"}});
+export async function download(source, timeoutMs = 15000) {
+  const response = await fetch(source.url,{redirect:"error",signal:AbortSignal.timeout(timeoutMs),headers:{Accept:"application/ld+json, application/json, text/html"}});
   if (!response.ok || !response.body) throw new Error("Fonte respondeu HTTP "+response.status);
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
@@ -130,8 +134,12 @@ async function download(source) {
   }
 }
 
-async function publisher() {
-  const config = z.object({RADAR_SUPABASE_URL:https,RADAR_SUPABASE_PUBLISHABLE_KEY:z.string().min(10),RADAR_PUBLISHER_EMAIL:z.email(),RADAR_PUBLISHER_PASSWORD:z.string().min(12)}).safeParse(process.env);
+export async function publisher() {
+  const config = z.object({RADAR_SUPABASE_URL:https,RADAR_SUPABASE_PUBLISHABLE_KEY:z.string().min(10),RADAR_PUBLISHER_EMAIL:z.email(),RADAR_PUBLISHER_PASSWORD:z.string().min(12)}).safeParse({
+    ...process.env,
+    RADAR_SUPABASE_URL: process.env.RADAR_SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL,
+    RADAR_SUPABASE_PUBLISHABLE_KEY: process.env.RADAR_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+  });
   if (!config.success) throw new Error("Configure o acesso da conta de serviço do Radar.");
   const {createClient} = await import("@supabase/supabase-js");
   const env = config.data;

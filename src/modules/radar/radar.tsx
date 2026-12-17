@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { CalendarPlus, ExternalLink, Heart, LocateFixed, Radar as RadarIcon, Search, X } from "lucide-react";
 import { prettyDate } from "@/modules/calendar/dates";
-import { favoriteEvent, importRadar, publishRadar, saveRadarSettings, submitRadar } from "./actions";
+import { favoriteEvent, importRadar, publishRadar, saveRadarSettings, searchNearbyRadar, submitRadar } from "./actions";
 import { confidence, defaultFilters, modalities, orderNames, regions, safeUrl, selectEvents, states, suggestEvents, suggestionRadius, type Filters, type RadarEvent, type Settings, type Submission } from "./model";
 
 const tabs=["Explorar eventos","Eventos sugeridos","Eventos favoritos","Histórico"] as const;
@@ -95,16 +95,28 @@ export function Radar({events,favoriteIds,settings,submissions,today,admin,initi
   const [currentOrigin,setCurrentOrigin]=useState<Settings["origin"]>(null);
   const [locatingNearby,setLocatingNearby]=useState(false);
   const [nearbyError,setNearbyError]=useState("");
+  const [searchingNearby, setSearchingNearby] = useState(false);
+  const [searchResult, setSearchResult] = useState<Awaited<ReturnType<typeof searchNearbyRadar>>>();
+  async function searchNearby(location: NonNullable<Settings["origin"]>) {
+    setSearchResult(undefined);
+    setSearchingNearby(true);
+    try { setSearchResult(await searchNearbyRadar(location)); }
+    catch { setSearchResult({ error: "A busca falhou. Tente novamente." }); }
+    finally { setSearchingNearby(false); }
+  }
   const nearby=tab==="Eventos sugeridos";
   const origin=currentOrigin??settings.origin;
-  function locateNearby(){
+  function locateNearby(search = false){
     if(!navigator.geolocation){setNearbyError("A localização não está disponível neste navegador.");return;}
     setNearbyError("");
     setLocatingNearby(true);
     navigator.geolocation.getCurrentPosition(({coords})=>{
-      setCurrentOrigin({lat:coords.latitude,lng:coords.longitude});
+      const location = { lat: coords.latitude, lng: coords.longitude };
+      setCurrentOrigin(location);
+      setSearchResult(undefined);
       setLimit(24);
       setLocatingNearby(false);
+      if (search) void searchNearby(location);
     },()=>{
       setNearbyError("Não foi possível obter sua localização. Confira a permissão do navegador ou defina uma localização principal.");
       setLocatingNearby(false);
@@ -114,6 +126,7 @@ export function Radar({events,favoriteIds,settings,submissions,today,admin,initi
   const rows=useMemo(()=>nearby?suggestEvents(events,filters,{...settings,origin},ids,today):selectEvents(events,{...filters,favorite:filters.favorite||tab==="Eventos favoritos"},settings,ids,today,tab==="Histórico"),[events,filters,settings,ids,today,tab,nearby,origin]);
   const favoritePast=useMemo(()=>tab==="Eventos favoritos"?selectEvents(events,{...filters,favorite:true},settings,ids,today,true):[],[events,filters,settings,ids,today,tab]);
   const visible=[...rows,...favoritePast];
+  const uncatalogued = searchResult?.events?.filter(item => !events.some(event => event.source_url === item.source_url)) ?? [];
   function change<K extends keyof Filters>(key:K,value:Filters[K]){setFilters(current=>({...current,[key]:value}));setLimit(24);}
   function open(next:typeof view,item?:RadarEvent){setNotice({});if(item)setEvent(item);setView(next);}
   async function task(action:()=>Promise<typeof notice>,close=false){
@@ -141,11 +154,22 @@ export function Radar({events,favoriteIds,settings,submissions,today,admin,initi
       <div className="radar-head"><div><h2>Até {suggestionRadius} km em linha reta</h2>
         <p>{currentOrigin?"Usando a localização atual nesta aba.":settings.origin?("Usando "+(settings.location||"a localização principal")+"."):"Escolha uma localização para descobrir eventos próximos."}</p>
       </div><div className="radar-actions">
-        <button type="button" disabled={locatingNearby} onClick={locateNearby}><LocateFixed size={16}/>{locatingNearby?"Obtendo localização…":"Usar minha localização atual"}</button>
-        {currentOrigin?<button type="button" onClick={()=>{setCurrentOrigin(null);setNearbyError("");setLimit(24);}}>Voltar à localização principal</button>:
+        <button type="button" className="radar-primary" disabled={searchingNearby || locatingNearby}
+          onClick={() => origin ? void searchNearby(origin) : locateNearby(true)}><Search size={16} />{searchingNearby ? "Consultando fontes…" : "Buscar eventos perto de mim"}</button>
+        <button type="button" disabled={locatingNearby || searchingNearby} onClick={() => locateNearby()}><LocateFixed size={16}/>{locatingNearby?"Obtendo localização…":"Usar minha localização atual"}</button>
+        {currentOrigin?<button type="button" disabled={searchingNearby} onClick={()=>{setCurrentOrigin(null);setSearchResult(undefined);setNearbyError("");setLimit(24);}}>Voltar à localização principal</button>:
           <button type="button" onClick={()=>open("settings")}>{settings.origin?"Editar localização principal":"Definir localização principal"}</button>}
       </div></div>
       {nearbyError&&<p role="alert">{nearbyError}</p>}
+      {searchResult?.error && <p className="radar-feedback" role="alert">{searchResult.error}</p>}
+      {searchResult?.message && <p className="radar-feedback" role="status">{searchResult.message}</p>}
+      {!!uncatalogued.length && <div className="radar-source-results">
+        <h3>Confirmados nas fontes · aguardando integração ao catálogo</h3>
+        <ul>{uncatalogued.map(item => <li key={item.source_url}>
+          <a href={item.source_url} target="_blank" rel="noreferrer">{item.title} <ExternalLink size={13} aria-hidden="true" /></a>
+          <small>{date(item.event_date)} · {item.city}/{item.state} · {Math.round(item.km)} km em linha reta</small>
+        </li>)}</ul>
+      </div>}
     </section>}
     <section className="radar-panel" aria-label="Busca e filtros">
       <div className="radar-search"><Search size={18}/><input aria-label="Buscar eventos" type="search" placeholder="Evento, cidade, modalidade ou organizador" value={filters.query} onChange={e=>change("query",e.target.value)} maxLength={160}/></div>

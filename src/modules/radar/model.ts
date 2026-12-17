@@ -35,7 +35,7 @@ export type Submission={id:string; kind:"sugestao"|"correcao"; details:Record<st
 type Point=z.infer<typeof point>;
 const normalize=(value:string)=>value.normalize("NFD").replace(/\p{Diacritic}/gu,"").toLocaleLowerCase("pt-BR");
 export const safeUrl=(value:string|null)=>urlField.safeParse(value).data;
-export function distance(from:Point|null,event:RadarEvent) {
+export function distance(from:Point|null,event:Pick<RadarEvent,"latitude"|"longitude">) {
   if(!from||event.latitude===null||event.longitude===null)return null;
   const rad=Math.PI/180;
   const dLat=(event.latitude-from.lat)*rad;
