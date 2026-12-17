@@ -19,5 +19,29 @@
     "source_url": "https://www.ucrsm.com.br/04042027unistalda.jpeg",
     "confidence": "oficial",
     "verified_on": "2026-12-17"
+  },
+  {
+    "title": "Corrida Natalina da UCRSM",
+    "sport": "Corrida de rua",
+    "event_date": "2026-12-27",
+    "city": "Santa Maria",
+    "state": "RS",
+    "venue": "Rua Wilson Rigão, junto ao Monumento do Blindado",
+    "organizer": "UCRSM",
+    "source_url": "https://www.ucrsm.com.br/corridanatalina/",
+    "confidence": "oficial",
+    "verified_on": "2026-12-17"
+  },
+  {
+    "title": "Five Run 2027",
+    "sport": "Corrida de rua",
+    "event_date": "2027-01-23",
+    "event_time": "17:30",
+    "city": "Santa Maria",
+    "state": "RS",
+    "venue": "Largo do Planetário, UFSM",
+    "source_url": "https://www.trichip.com.br/evento/five-run-2027-2026",
+    "confidence": "oficial",
+    "verified_on": "2026-12-17"
   }
 ]
