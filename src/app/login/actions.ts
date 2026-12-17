@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { hasHubAccess } from "@/lib/access";
+import { resolveAccount } from "@/lib/auth";
 import { createSupabase } from "@/lib/supabase/server";
 
 export async function signIn(_state: string, form: FormData) {
@@ -20,12 +20,13 @@ export async function signIn(_state: string, form: FormData) {
     return "Não foi possível entrar. Confira seu e-mail e sua senha.";
   }
 
-  if (!hasHubAccess(data.user)) {
+  const account = await resolveAccount(supabase, data.user);
+  if (!account) {
     await supabase.auth.signOut({ scope: "local" });
     return "Esta conta ainda não tem acesso ao Fotógrafo Esportivo Hub.";
   }
 
-  redirect("/painel");
+  redirect(account.state.access ? "/painel" : "/assinatura");
 }
 
 export async function signOut() {

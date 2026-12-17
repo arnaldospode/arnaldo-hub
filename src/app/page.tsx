@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowDown, ArrowRight, ArrowUpRight, CalendarDays, ChartNoAxesColumnIncreasing, Check, ChevronDown, Images, Radar } from "lucide-react";
 import { Brand } from "@/components/brand";
 import styles from "./landing.module.css";
+import { commercialSignup } from "@/modules/billing/config";
 
 const title = "Fotógrafo Esportivo Hub | Gestão para fotógrafos esportivos";
 const description = "Encontre eventos esportivos, planeje coberturas, crie artes e acompanhe receitas, despesas e lucro por evento.";
@@ -29,7 +30,7 @@ const questions = [
   { title: "Como o Radar sugere eventos na minha região?", answer: "Você configura sua localização e modalidades de interesse. Quando o anúncio tem coordenadas disponíveis, o Hub calcula a distância em linha reta. Consulte a fonte original para confirmar as informações do evento." },
   { title: "Consigo acessar pelo celular?", answer: "Sim. A plataforma funciona no navegador de celulares, tablets e computadores. Use a mesma conta para acessar seus registros." },
   { title: "O Hub recebe o pagamento pelas minhas fotos?", answer: "Você usa sua plataforma de vendas habitual e pode guardar os links e registrar os resultados no Hub." },
-  { title: "Como posso criar uma conta?", answer: "O acesso atual é por convite. Se você recebeu um convite por e-mail, use o link da mensagem para configurar sua senha. A contratação pelo site será aberta em breve." },
+  { title: "Como posso criar uma conta?", answer: "Crie uma conta e confirme seu e-mail. Você terá 7 dias de acesso gratuito, sem precisar cadastrar um cartão." },
 ];
 
 function Wordmark() {
@@ -43,6 +44,7 @@ function ProductImage({ name, alt, priority = false }: { name: string; alt: stri
 }
 
 export default function Home() {
+  const signup = commercialSignup();
   return (
     <div className={styles.page}>
       <a className={styles.skip} href="#conteudo">Pular para o conteúdo</a>
@@ -69,7 +71,7 @@ export default function Home() {
               <h1 id="titulo">Você captura grandes momentos.<br /><em>Nós simplificamos o resto.</em></h1>
               <p className={styles.heroLead}>Organize suas coberturas, crie artes para divulgar as fotos e acompanhe o lucro de cada evento.</p>
               <div className={styles.actions}>
-                <a className={styles.button} href="#acesso">Comece agora <ArrowRight size={18} aria-hidden="true" /></a>
+                <Link className={styles.button} href={signup ? "/login/cadastro" : "/login"}>{signup ? "Criar conta grátis" : "Acessar o Hub"} <ArrowRight size={18} aria-hidden="true" /></Link>
                 <a className={styles.heroLink} href="#plataforma">Conheça a plataforma <ArrowDown size={17} aria-hidden="true" /></a>
               </div>
             </div>
@@ -136,8 +138,8 @@ export default function Home() {
             <ul className={styles.planList}>{features.map(({name, icon: Icon}) => <li key={name}><Icon size={19} aria-hidden="true" />{name}</li>)}</ul>
           </div>
           <div className={styles.price}>
-            <p><strong>R$ 19,99</strong><span> por mês</span></p>
-            <p>Contratação em breve.</p>
+            <p><strong>R$ 19,90</strong><span> por mês</span></p>
+            <p>{signup ? "7 dias grátis, sem cartão." : "Contratação em breve."}</p>
             <a className={styles.button} href="#acesso">Ver opções de acesso <ArrowRight size={17} aria-hidden="true" /></a>
           </div>
         </section>
@@ -146,7 +148,7 @@ export default function Home() {
           <h2 id="perguntas">Perguntas frequentes</h2>
           <div>{questions.map(({ title: question, answer }) => <details key={question}>
             <summary>{question}<ChevronDown size={19} aria-hidden="true" /></summary>
-            <p>{answer}</p>
+            <p>{!signup && question === "Como posso criar uma conta?" ? "O acesso está disponível por convite. Se recebeu um convite, siga o link enviado por e-mail." : answer}</p>
           </details>)}</div>
         </section>
 
@@ -155,7 +157,7 @@ export default function Home() {
             <div>
               <p className={styles.eyebrow}>Acesso à plataforma</p>
               <h2 id="acesso-titulo">Prepare sua próxima cobertura.</h2>
-              <p>Já recebeu um convite? Use o link do e-mail para configurar a conta. Se sua conta já estiver ativa, entre no Hub.</p>
+              <p>{signup ? "Crie sua conta, confirme o e-mail e experimente todas as ferramentas por 7 dias." : "Se você já recebeu seu convite, entre com sua conta para acessar o Hub."}</p>
             </div>
             <Link className={styles.button} href="/login">Entrar na minha conta <ArrowRight size={18} aria-hidden="true" /></Link>
           </div>
