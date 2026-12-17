@@ -168,7 +168,7 @@ export default function Home() {
         <div className={styles.wrap}>
           <div><Wordmark /><p>Gestão de coberturas para fotógrafos esportivos.</p></div>
           <nav aria-label="Produto"><strong>Produto</strong><a href="#plataforma">Ferramentas</a><a href="#como-funciona">Como funciona</a><a href="#plano">Plano mensal</a></nav>
-          <nav aria-label="Conta"><strong>Conta e ajuda</strong><Link href="/login">Acessar o Hub</Link><Link href="/login/recuperar">Recuperar senha</Link><a href="#duvidas">Perguntas frequentes</a></nav>
+          <nav aria-label="Conta"><strong>Conta e ajuda</strong><Link href="/login">Acessar o Hub</Link><Link href="/login/recuperar">Recuperar senha</Link><a href="#duvidas">Perguntas frequentes</a><Link href="/termos-de-uso">Termos de Uso</Link><Link href="/politica-de-privacidade">Política de Privacidade</Link></nav>
           <p className={styles.copyright}>© {new Date().getUTCFullYear()} Fotógrafo Esportivo Hub</p>
         </div>
       </footer>
