@@ -10,6 +10,6 @@ export default function SignupPage() {
     {legal ? <>
       <p>Use todas as ferramentas por 7 dias após confirmar seu e-mail. O teste dispensa cartão.</p>
       <SignupForm terms={legal.terms} privacy={legal.privacy} />
-    </> : <p>O cadastro está temporariamente indisponível.</p>}
+    </> : <p>As novas contas ainda estão em fase de preparação. Se você já tem uma conta ou recebeu um convite, o login continua disponível.</p>}
   </AccountPage>;
 }

@@ -71,7 +71,7 @@ export default function Home() {
               <h1 id="titulo">Você captura grandes momentos.<br /><em>Nós simplificamos o resto.</em></h1>
               <p className={styles.heroLead}>Organize suas coberturas, crie artes para divulgar as fotos e acompanhe o lucro de cada evento.</p>
               <div className={styles.actions}>
-                <Link className={styles.button} href={signup ? "/login/cadastro" : "/login"}>{signup ? "Criar conta grátis" : "Acessar o Hub"} <ArrowRight size={18} aria-hidden="true" /></Link>
+                <Link className={styles.button} href="/login/cadastro">Criar conta grátis <ArrowRight size={18} aria-hidden="true" /></Link>
                 <a className={styles.heroLink} href="#plataforma">Conheça a plataforma <ArrowDown size={17} aria-hidden="true" /></a>
               </div>
             </div>
