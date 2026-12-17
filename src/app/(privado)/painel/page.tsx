@@ -95,7 +95,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   return (
     <>
       {erro === "sair" && <p className="form-error" role="alert">Não foi possível encerrar a sessão. Tente novamente.</p>}
-      <section className="dashboard-hero">
+      <section className={`dashboard-hero ${styles.compactHero}`}>
         <div className="hero-copy">
           <h1>{`${greeting()}, ${firstName}!`}</h1>
           <p>Acompanhe sua agenda, os próximos vencimentos e eventos na sua região.</p>
