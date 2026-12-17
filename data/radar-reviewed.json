@@ -1,0 +1,23 @@
+[
+  {
+    "title": "3ª Corrida da Causa Animal da UFSM",
+    "sport": "Corrida de rua",
+    "event_date": "2027-04-04",
+    "city": "Santa Maria",
+    "state": "RS",
+    "venue": "Largo do Planetário, UFSM",
+    "source_url": "https://www.ucrsm.com.br/corridadacausaanimal/",
+    "confidence": "oficial",
+    "verified_on": "2026-12-17"
+  },
+  {
+    "title": "XII Desafio de Corrida de Rua de Unistalda",
+    "sport": "Corrida de rua",
+    "event_date": "2027-04-04",
+    "city": "Unistalda",
+    "state": "RS",
+    "source_url": "https://www.ucrsm.com.br/04042027unistalda.jpeg",
+    "confidence": "oficial",
+    "verified_on": "2026-12-17"
+  }
+]

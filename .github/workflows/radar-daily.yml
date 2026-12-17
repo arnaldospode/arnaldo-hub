@@ -1,5 +1,8 @@
 name: Atualizar catálogo do Radar
 on:
+  push:
+    branches: [main]
+    paths: ['data/radar-reviewed.json']
   schedule:
     - cron: '23 10 * * *'
   workflow_dispatch:
@@ -19,7 +22,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   import:
-    if: vars.RADAR_SOURCES_JSON != '' || (github.event_name == 'workflow_dispatch' && inputs.verify_only)
+    if: github.event_name != 'schedule' || vars.RADAR_SOURCES_JSON != ''
     timeout-minutes: 10
     runs-on: ubuntu-latest
     env:
