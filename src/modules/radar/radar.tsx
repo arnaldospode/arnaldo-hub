@@ -12,6 +12,17 @@ const flags={recent:"Recém-anunciados",favorite:"Favoritos",official:"Confirmad
 const missing="Não informado";
 const date=(value:string)=>prettyDate(value,{dateStyle:"medium"});
 
+function EventSourceLink({ sourceUrl }: { sourceUrl: string }) {
+  const href = safeUrl(sourceUrl);
+  if (!href) return null;
+
+  return (
+    <a href={href} target="_blank" rel="noreferrer">
+      <ExternalLink size={16} aria-hidden="true" /> Ver fonte do evento
+    </a>
+  );
+}
+
 function Popup({title,children,close}:{title:string;children:ReactNode;close:()=>void}){
   const dialog=useRef<HTMLDialogElement>(null);
   return <dialog className="radar-dialog" aria-label={title} ref={node=>{dialog.current=node;if(node&&!node.open)node.showModal();}} onCancel={event=>{event.preventDefault();close();}}>
@@ -204,7 +215,11 @@ export function Radar({events,favoriteIds,settings,submissions,today,admin,initi
         <h2>{item.title}</h2><p>{date(item.event_date)} · {item.city}/{item.state}</p>
         <p>{confidence[item.confidence]}{recent?" · Novo anúncio":""}{soon?" · Próximos 7 dias":""}</p>
         {km!==null&&<p>{Math.round(km)} km em linha reta</p>}
-        <div className="radar-actions"><button type="button" onClick={()=>open("details",item)}>Ver detalhes</button><button type="button" disabled={item.confidence==="adiado"||item.confidence==="cancelado"} onClick={()=>open("import",item)}><CalendarPlus size={16}/> Calendário</button></div>
+        <div className="radar-actions">
+          <EventSourceLink sourceUrl={item.source_url} />
+          <button type="button" onClick={()=>open("details",item)}>Ver detalhes</button>
+          <button type="button" disabled={item.confidence==="adiado"||item.confidence==="cancelado"} onClick={()=>open("import",item)}><CalendarPlus size={16}/> Calendário</button>
+        </div>
       </article>)}</div>}
     {limit<visible.length&&<div className="radar-actions"><button type="button" onClick={()=>setLimit(limit+24)}>Carregar mais eventos</button></div>}
     {tab==="Histórico"&&<section className="radar-panel"><h2>Minhas sugestões e correções</h2>{!submissions.length?<p>Nenhuma contribuição enviada.</p>:<ul>{submissions.map(item=><li key={item.id}>{item.kind==="sugestao"?String(item.details.title??"Sugestão"):"Correção"} · {date(item.created_at.slice(0,10))} · {item.reviewed_at?"Revisada":"Em revisão"}</li>)}</ul>}</section>}
@@ -213,7 +228,7 @@ export function Radar({events,favoriteIds,settings,submissions,today,admin,initi
         <dl className="radar-fields">{Object.entries({Modalidade:event.sport,Data:date(event.event_date),Horário:event.event_time?.slice(0,5),Localidade:event.city+"/"+event.state,Endereço:event.venue,Organizador:event.organizer,"E-mail comercial":event.commercial_email,WhatsApp:event.whatsapp,Participantes:event.participants,"Status da fonte":confidence[event.confidence],"Inscrições abertas":event.registration_open===null?null:event.registration_open?"Sim":"Não","Data do anúncio":event.announcement_date?date(event.announcement_date):null,"Última verificação":event.verified_at?date(event.verified_at.slice(0,10)):null}).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value||missing}</dd></div>)}</dl>
         {event.notes&&<p>{event.notes}</p>}
         <div className="radar-actions">
-          {safeUrl(event.source_url)&&<a href={safeUrl(event.source_url)} target="_blank" rel="noreferrer"><ExternalLink size={16}/> Fonte original</a>}
+          <EventSourceLink sourceUrl={event.source_url} />
           {safeUrl(event.registration_url)&&<a href={safeUrl(event.registration_url)} target="_blank" rel="noreferrer">Inscrição</a>}
           {event.whatsapp&&<a href={"https://wa.me/"+encodeURIComponent(event.whatsapp)} target="_blank" rel="noreferrer">WhatsApp</a>}
           {event.commercial_email&&<a href={"mailto:"+encodeURIComponent(event.commercial_email)}>Enviar e-mail</a>}
