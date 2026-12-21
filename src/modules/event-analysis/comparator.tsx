@@ -26,24 +26,6 @@ export function Comparator({
   events: AnalyzedEvent[];
   today: string;
 }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <details
-      className="ea-panel ea-section compare"
-      onToggle={(e) => setOpen(e.currentTarget.open)}
-    >
-      <summary>Comparador de Eventos</summary>
-      {open && <Comparison events={events} today={today} />}
-    </details>
-  );
-}
-function Comparison({
-  events,
-  today,
-}: {
-  events: AnalyzedEvent[];
-  today: string;
-}) {
   const [grouped, setGrouped] = useState(false);
   const [filters, setFilters] = useState({
     year: "",

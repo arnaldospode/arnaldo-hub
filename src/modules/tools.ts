@@ -1,4 +1,4 @@
-import { ChartNoAxesCombined, Calculator, CalendarDays, Palette, Radar, Wallet } from "lucide-react";
+import { GitCompareArrows, ChartNoAxesCombined, Calculator, CalendarDays, Palette, Radar, Wallet } from "lucide-react";
 
 export const tools = {
   editor: {
@@ -41,6 +41,13 @@ export const tools = {
     description: "Compare a rentabilidade das suas coberturas e identifique onde vale a pena trabalhar.",
     href: "/ferramentas/analise-eventos",
     icon: ChartNoAxesCombined,
+    status: "Disponível",
+  },
+  comparator: {
+    title: "Comparador de Eventos",
+    description: "Compare vendas, custos e lucro entre coberturas e edições.",
+    href: "/ferramentas/comparador-eventos",
+    icon: GitCompareArrows,
     status: "Disponível",
   },
 } as const;
