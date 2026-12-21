@@ -1,0 +1,78 @@
+import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
+import { test } from "node:test";
+
+const source = new URL("../src/", import.meta.url);
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    const path = specifier.startsWith("@/") ? new URL(specifier.slice(2) + ".ts", source).href : specifier;
+    const result = nextResolve(path, context);
+    return result.url.startsWith(source.href) ? { ...result, format: "module-typescript" } : result;
+  },
+});
+
+const {
+  coverageRows, summarize, analysisRanges, filteredEvents, emptyFilters, expenseTotals, platformGroup,
+  recurringKey, groups, insights, change,
+} = await import("../src/modules/event-analysis/model.ts");
+const today = "2027-01-25";
+const event = (id, fields = {}) => ({
+  id, title: "Circuito", sport: "Corrida de rua", city: "Santa Maria", platform: "Fotos",
+  event_date: today, status: "fotografado", earnings: 10000, fuel: 2500, food: 0, lodging: 0,
+  extras: [{ label: "Pedágio", amount: 500 }], workflow: { performance: { commission: 1000, coverage: 3 } }, ...fields,
+});
+const entry = (fields = {}) => ({
+  event_id: "a", kind: "receita", state: "pendente", gross: 5000, fee: 500, category: "Venda",
+  platform: "Venda online", ...fields,
+});
+
+test("soma dados do Calendário e lançamentos vinculados uma vez e separa comissões", () => {
+  const rows = coverageRows([event("a"), event("b", { status: "cancelado" }), event("c", { status: "confirmado" }),
+    event("d", { event_date: "2027-01-26" })], [
+    entry(), entry({ kind: "despesa", gross: 1000, fee: 0, category: "Combustível" }),
+    entry({ state: "previsto" }), entry({ state: "cancelado" }), entry({ event_id: null }),
+    entry({ kind: "transferencia" }), entry({ kind: "investimento" }), entry({ event_id: "b" }),
+  ], today);
+  assert.equal(rows.length, 1);
+  const report = summarize(rows);
+  assert.deepEqual([report.gross, report.fees, report.expenses, report.profit, report.average, report.margin, report.hourly],
+    [15000, 1500, 4000, 9500, 9500, 9500 / 15000, 9500 / 3]);
+  assert.deepEqual(expenseTotals(rows), [["Combustível", 3500], ["Pedágio", 500]]);
+  assert.equal(platformGroup(rows[0]), "Múltiplas plataformas");
+});
+
+test("preserva eventos homônimos, prejuízo sem receita e ignora ganhos sem horas no valor por hora", () => {
+  const rows = coverageRows([event("a"), event("b", { earnings: null, fuel: 1000, extras: null, workflow: null }),
+    event("c", { sport: "Futsal" })], [], today);
+  assert.equal(groups(rows, row => row.id).length, 3);
+  assert.equal(groups(rows, recurringKey).find(group => group.count === 2).count, 2);
+  const loss = summarize(rows.slice(1, 2));
+  assert.deepEqual([loss.profit, loss.margin, loss.hourly], [-1000, null, null]);
+  assert.equal(summarize(rows).hourly, 12000 / 6);
+  assert.match(insights(rows, [])[0], /1 de 3 eventos/);
+  assert.deepEqual(insights([rows[0]], []), []);
+  assert.equal(summarize([]).average, null);
+  assert.equal(change(100, 0), null);
+  assert.equal(change(-100, -200), .5);
+});
+
+test("aplica filtros em conjunto e limita as comparações a intervalos equivalentes", () => {
+  const current = coverageRows([event("a"), event("b", { city: "Restinga Sêca" }), event("c", { platform: "Outra" })],
+    [entry()], today);
+  const { range, previous } = analysisRanges("mes", today, {});
+  assert.deepEqual(range, { from: "2027-01-01", until: today });
+  assert.deepEqual(previous, { from: "2026-12-01", until: "2026-12-25" });
+  assert.deepEqual(analysisRanges("dias30", today, {}).previous, { from: "2026-11-27", until: "2026-12-26" });
+  assert.equal(analysisRanges("personalizado", today, { from: "2027-02-30", until: today }), null);
+  assert.deepEqual(filteredEvents(current, range, { ...emptyFilters, sport: "Corrida de rua", city: "Santa Maria",
+    platform: "Venda online", event: "a" }).map(row => row.id), ["a"]);
+});
+
+test("estatísticas com amostra suficiente e histórico extenso preservam contagem e valores", () => {
+  const rows = coverageRows(Array.from({ length: 4000 }, (_, i) => event(String(i),
+    i % 2 ? { sport: "Futsal", earnings: 7000 } : {})), [], today);
+  assert.equal(summarize(rows).count, 4000);
+  assert.equal(summarize(rows).profit, 18000000);
+  assert.match(insights(rows, [])[0], /2000 × 2000 eventos/);
+  assert.equal(expenseTotals(rows)[0][1], 10000000);
+});

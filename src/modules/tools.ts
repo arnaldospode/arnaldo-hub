@@ -1,4 +1,4 @@
-import { Calculator, CalendarDays, Palette, Radar, Wallet } from "lucide-react";
+import { ChartNoAxesCombined, Calculator, CalendarDays, Palette, Radar, Wallet } from "lucide-react";
 
 export const tools = {
   editor: {
@@ -34,6 +34,13 @@ export const tools = {
     description: "Acompanhe receitas, despesas e a rentabilidade das coberturas.",
     href: "/ferramentas/financeiro",
     icon: Wallet,
+    status: "Disponível",
+  },
+  eventAnalysis: {
+    title: "Análise de Eventos",
+    description: "Compare a rentabilidade das suas coberturas e identifique onde vale a pena trabalhar.",
+    href: "/ferramentas/analise-eventos",
+    icon: ChartNoAxesCombined,
     status: "Disponível",
   },
 } as const;
