@@ -18,6 +18,9 @@ export const reminderKinds = {
 } as const;
 
 export const performanceFields = {
+  games: "Jogos ou provas", produced: "Fotos produzidas",
+  sold7: "Fotos vendidas nos primeiros 7 dias", sold15: "Fotos vendidas nos primeiros 15 dias",
+  sold30: "Fotos vendidas nos primeiros 30 dias",
   athletes: "Atletas fotografados", published: "Fotos publicadas", sold: "Fotos vendidas",
   orders: "Pedidos", commission: "Comissões das plataformas (R$)",
   coverage: "Horas de cobertura", editing: "Horas de edição", travel: "Horas de deslocamento",
@@ -29,7 +32,7 @@ export type Reminder = { kind: keyof typeof reminderKinds; title: string; when: 
 export type Performance = Partial<Record<keyof typeof performanceFields, number>>;
 export const forecastFields = { gross: "Vendas brutas", commission: "Comissões", expenses: "Despesas" } as const;
 export type CoverageForecast = Record<keyof typeof forecastFields, number>;
-export type Workflow = { state?: (typeof states)[number]; tasks?: Task[]; links?: EventLink[]; reminders?: Reminder[]; performance?: Performance; forecast?: CoverageForecast };
+export type Workflow = { seriesName?: string; edition?: string; state?: (typeof states)[number]; tasks?: Task[]; links?: EventLink[]; reminders?: Reminder[]; performance?: Performance; forecast?: CoverageForecast };
 
 const datetime = /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/;
 const object = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -85,6 +88,11 @@ export function validateWorkflow(raw: unknown): Workflow | null {
     if (!Object.hasOwn(performanceFields, key) || !bounded(value, 2147483647, !["coverage", "editing", "travel"].includes(key))) return null;
     checkedPerformance[key as keyof Performance] = value;
   }
+  const { seriesName = "", edition = "" } = raw;
+  if (typeof seriesName !== "string" || typeof edition !== "string" || seriesName.length > 100 || edition.length > 80) return null;
+  const snapshots = [checkedPerformance.sold7, checkedPerformance.sold15, checkedPerformance.sold30, checkedPerformance.sold]
+    .filter((value): value is number => value !== undefined);
+  if (snapshots.some((value, index) => index > 0 && value < snapshots[index - 1])) return null;
   let checkedForecast: CoverageForecast | undefined;
   if (forecast !== undefined) {
     if (!object(forecast) || !bounded(forecast.gross, 2147483647) ||
@@ -97,7 +105,7 @@ export function validateWorkflow(raw: unknown): Workflow | null {
     ...(raw.tasks === undefined ? {} : { tasks: checkedTasks }),
     links: checkedLinks,
     reminders: checkedReminders,
-    performance: checkedPerformance,
+    seriesName: seriesName.trim(), edition: edition.trim(), performance: checkedPerformance,
   };
 }
 

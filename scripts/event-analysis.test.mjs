@@ -91,3 +91,23 @@ test("recupera coberturas anteriores sem exigir atualização do status", () => 
   assert.equal(rows.find(row => row.id === "confirmado").gross, 5000);
   assert.deepEqual(rows.map(row => row.id), ["planejado", "confirmado", "legado"]);
 });
+
+const { editions, metrics, difference } = await import("../src/modules/event-analysis/compare.ts");
+test("edições com nomes diferentes, datas repetidas, despesas e métricas proporcionais", () => {
+  const workflow = { seriesName:"Copa", edition:"2026", performance:{ games:2, sold:8, published:40, orders:4, coverage:3, editing:1, sold7:0, sold15:5 } };
+  const rows = coverageRows([event("a",{workflow}),event("b",{workflow,title:"Rodada final"}),
+    event("c",{workflow:{...workflow,edition:"2027"}})],[],today);
+  const grouped = editions([...rows, rows[0]],true);
+  assert.equal(grouped.length,2);
+  assert.equal(editions(rows,false).length,3);
+  const items = grouped[0].items;
+  const values = Object.fromEntries(metrics(items,"sold").map(row=>[row.label,row.value]));
+  assert.deepEqual([values["Dias de cobertura"],values["Lucro líquido"],values["Lucro por hora"],values["Vendas por jogo ou prova"],values["Receita por foto vendida"],values["Ticket médio bruto"]],[1,14000,1750,4,1250,2500]);
+  assert.equal(values["Vendidas / publicadas"],.2);
+  assert.equal(metrics(items,"sold7")[0].value,0);
+  assert.equal(metrics(items,"sold15")[0].value,10);
+  assert.equal(metrics(items,"sold30")[0].value,null);
+  assert.deepEqual(difference(0,4),{delta:4,rate:null});
+  assert.deepEqual(difference(null,0),{delta:null,rate:null});
+  assert.deepEqual(difference(20,10),{delta:-10,rate:-.5});
+});

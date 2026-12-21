@@ -7,7 +7,7 @@ export type EventInput = Pick<CalendarEvent, "id" | "title" | "event_date" | "sp
 export type EntryInput = Pick<Entry, "event_id" | "kind" | "state" | "gross" | "fee" | "category" | "platform">;
 type Amounts = { gross: number; fees: number; expenses: number; profit: number };
 export type AnalyzedEvent = Amounts & Pick<EventInput, "id" | "title" | "event_date" | "sport" | "city"> & {
-  hours: number; platforms: string[]; categories: Record<string, number>;
+  stats: NonNullable<EventInput["workflow"]["performance"]>; seriesName: string; edition: string; hours: number; platforms: string[]; categories: Record<string, number>;
 };
 export const periodLabels = { mes: "Este mês", mesAnterior: "Mês anterior", dias30: "Últimos 30 dias",
   dias90: "Últimos 90 dias", ano: "Este ano", personalizado: "Período personalizado" } as const;
@@ -49,7 +49,10 @@ export function coverageRows(events: EventInput[], entries: EntryInput[], today:
       }
     }
     const result = eventResult({ ...values, linkedFinance });
-    return { id: event.id, title: label(event.title), event_date: event.event_date, sport: label(event.sport),
+    return { stats: values.workflow.performance ?? {},
+      seriesName: typeof values.workflow.seriesName === "string" ? values.workflow.seriesName.trim() : "",
+      edition: typeof values.workflow.edition === "string" ? values.workflow.edition.trim() : "",
+      id: event.id, title: label(event.title), event_date: event.event_date, sport: label(event.sport),
       city: label(event.city), platforms: [...platforms], categories: Object.fromEntries(categories),
       gross: result.gross, fees: result.commission, expenses: result.expenses, profit: result.profit, hours: result.hours };
   });

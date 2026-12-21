@@ -46,6 +46,8 @@ export function EventForm({ event, date, duplicate, section = 0, onDuplicate, on
     Object.entries(duplicate ? {} : event?.workflow.performance ?? {}).map(([key, value]) =>
       [key, key === "commission" ? formatInput(value) : String(value).replace(".", ",")])
   ));
+  const [seriesName, setSeriesName] = useState(event?.workflow.seriesName ?? "");
+  const [edition, setEdition] = useState(duplicate ? "" : event?.workflow.edition ?? "");
   const initialForecast = duplicate ? undefined : event?.workflow.forecast;
   const [forecastInputs, setForecastInputs] = useState(() => ({
     gross: initialForecast ? formatInput(initialForecast.gross) || "0,00" : "",
@@ -106,8 +108,8 @@ export function EventForm({ event, date, duplicate, section = 0, onDuplicate, on
       setForecastOpen(true);
       return setError("Preencha os três valores da previsão. Use 0 quando não houver valor e informe até duas casas decimais.");
     }
-    const workflow = validateWorkflow({ state: form.get("state") ?? "", tasks, links, reminders, performance, forecast });
-    if (!workflow) return setError("Revise o checklist, os links HTTP/HTTPS e as datas dos lembretes.");
+    const workflow = validateWorkflow({ state: form.get("state") ?? "", tasks, links, reminders, performance, forecast, seriesName, edition });
+    if (!workflow) return setError("Confira se as vendas acumuladas estão em ordem crescente e dentro do total. Revise também checklist, links e lembretes.");
     form.set("workflow", JSON.stringify(workflow));
     startTransition(async () => {
       try {
@@ -220,6 +222,13 @@ export function EventForm({ event, date, duplicate, section = 0, onDuplicate, on
           <Checklist tasks={tasks} onChange={setTasks} />
         </section>
         <section className="cal-tab-content" hidden={tab !== 3} aria-label={tabs[3]}>
+          <details className="cal-color-options">
+            <summary>Comparador · agrupar rodadas e edições</summary>
+            <p>Use o mesmo campeonato e edição para reunir dias ou rodadas. Troque a edição para comparar anos.</p>
+            <label>Campeonato ou série<input value={seriesName} maxLength={100} onChange={e => setSeriesName(e.target.value)} /></label>
+            <label>Edição ou temporada<input value={edition} maxLength={80} onChange={e => setEdition(e.target.value)} /></label>
+          </details>
+          <p className="cal-help">Vendas após a publicação são acumuladas. Preencha apenas intervalos completos. Deixe em branco o que não souber.</p>
           <PerformanceFields values={stats} onChange={(key, value) => setStats(current => ({ ...current, [key]: value }))} gross={gross} result={result} />
         </section>
         <section className="cal-tab-content" hidden={tab !== 4} aria-label={tabs[4]}>

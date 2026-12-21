@@ -1,5 +1,6 @@
 "use client";
 
+import { Comparator } from "./comparator";
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowDownToLine, CalendarDays, ChartNoAxesCombined, CircleDollarSign, Clock3, Lightbulb, Percent, TrendingUp, Wallet } from "lucide-react";
@@ -186,6 +187,7 @@ export function EventAnalysis({ events, today }: { events: AnalyzedEvent[]; toda
       </details>
     </header>
     {exportError && <p role="alert">Não foi possível exportar a análise. Tente novamente.</p>}
+    <Comparator events={events} today={today} />
     <div className="ea-panel ea-filters">
       <Select label="Período" value={period} options={options(periodLabels)} onChange={value => { setPeriod(value); setLimit(10); }} />
       {period === "personalizado" && <>
