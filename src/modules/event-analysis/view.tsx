@@ -31,7 +31,7 @@ const rankLabels = {
 type RankType = keyof typeof rankLabels;
 const formatters = [String, money, money, money, money, percent, money] as const;
 const cards = [
-  ["count", "Eventos realizados", CalendarDays], ["gross", "Faturamento bruto", CircleDollarSign],
+  ["count", "Eventos no período", CalendarDays], ["gross", "Faturamento bruto", CircleDollarSign],
   ["expenses", "Total de despesas", Wallet], ["profit", "Lucro líquido", TrendingUp],
   ["average", "Lucro médio por evento", ChartNoAxesCombined], ["margin", "Margem de lucro", Percent],
   ["hourly", "Ganho médio por hora", Clock3],
@@ -135,6 +135,12 @@ export function EventAnalysis({ events, today }: { events: AnalyzedEvent[]; toda
     setFilters(old => ({ ...old, [key]: value }));
     setLimit(10);
   };
+  const firstEventDate = events.reduce((first, event) => event.event_date < first ? event.event_date : first, today);
+  const showHistory = () => {
+    setCustom({ from: firstEventDate, until: today });
+    setPeriod("personalizado");
+    setLimit(10);
+  };
   const coverage = {
     sport: choices(events.map(event => event.sport)),
     city: choices(events.map(event => event.city)),
@@ -191,6 +197,7 @@ export function EventAnalysis({ events, today }: { events: AnalyzedEvent[]; toda
       {([["sport", "Modalidade"], ["city", "Cidade"], ["platform", "Plataforma"], ["event", "Evento"]] as const).map(([key, label]) =>
         <Select key={key} label={label} value={filters[key]} options={[[ "", "Todos" ], ...coverage[key]]}
           onChange={value => updateFilter(key, value)} />)}
+      {events.length > 0 && <button type="button" onClick={showHistory}>Todo o histórico</button>}
       {Object.values(filters).some(Boolean) && <button type="button" onClick={() => { setFilters(emptyFilters); setLimit(10); }}>Limpar filtros</button>}
     </div>
     {!ranges ? <div className="ea-panel"><p role="alert">Informe um intervalo válido, com data final até hoje.</p></div> : <>
@@ -201,7 +208,7 @@ export function EventAnalysis({ events, today }: { events: AnalyzedEvent[]; toda
       {!current.length ? <div className="ea-panel ea-empty">
         <CalendarDays size={26} /><h2>{events.length ? "Nenhuma cobertura neste recorte" : "Seu histórico começa no Calendário"}</h2>
         <p>{events.length ? "Altere o período ou os filtros para encontrar outros eventos." :
-          "Quando você marcar uma cobertura como fotografada ou avançar para outra etapa de realização, ela aparecerá aqui."}</p>
+          "Eventos do Calendário com data até hoje aparecem automaticamente aqui."}</p>
         {!events.length && <Link href="/ferramentas/calendario">Abrir Calendário</Link>}
       </div> : <>
         <div className="ea-cards">{cards.map(([key, label, Icon], index) => {
@@ -248,7 +255,7 @@ export function EventAnalysis({ events, today }: { events: AnalyzedEvent[]; toda
           {rankingRows.length > limit && <button type="button" className="ea-more" onClick={() => setLimit(count => count + 10)}>Mostrar mais</button>}
         </article>
       </>}
-      <p className="ea-muted ea-method">Os valores são agrupados pela data da cobertura. Incluem lançamentos por competência, mesmo sem baixa. Previsões da Calculadora, transferências e investimentos ficam fora da análise. O lucro desconta comissões e despesas.</p>
+      <p className="ea-muted ea-method">A análise inclui eventos até hoje, mesmo com status Planejado ou Confirmado. Eventos cancelados ficam fora. Os valores são agrupados pela data da cobertura. Incluem lançamentos por competência, mesmo sem baixa. Previsões da Calculadora, transferências e investimentos ficam fora da análise. O lucro desconta comissões e despesas.</p>
     </>}
     {detail && current.some(event => event.id === detail.id) &&
       <dialog className="ea-dialog" ref={node => { if (node && !node.open) node.showModal(); }}

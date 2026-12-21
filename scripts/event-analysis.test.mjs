@@ -27,7 +27,7 @@ const entry = (fields = {}) => ({
 });
 
 test("soma dados do Calendário e lançamentos vinculados uma vez e separa comissões", () => {
-  const rows = coverageRows([event("a"), event("b", { status: "cancelado" }), event("c", { status: "confirmado" }),
+  const rows = coverageRows([event("a"), event("b", { status: "cancelado" }),
     event("d", { event_date: "2027-01-26" })], [
     entry(), entry({ kind: "despesa", gross: 1000, fee: 0, category: "Combustível" }),
     entry({ state: "previsto" }), entry({ state: "cancelado" }), entry({ event_id: null }),
@@ -75,4 +75,19 @@ test("estatísticas com amostra suficiente e histórico extenso preservam contag
   assert.equal(summarize(rows).profit, 18000000);
   assert.match(insights(rows, [])[0], /2000 × 2000 eventos/);
   assert.equal(expenseTotals(rows)[0][1], 10000000);
+});
+
+
+test("recupera coberturas anteriores sem exigir atualização do status", () => {
+  const rows = coverageRows([
+    event("planejado", { status: "planejado", event_date: "2027-01-17" }),
+    event("confirmado", { status: "confirmado", event_date: today, earnings: 0 }),
+    event("legado", { status: "realizado", event_date: "2026-12-20" }),
+    event("futuro", { status: "confirmado", event_date: "2027-01-26" }),
+    event("cancelado", { status: "cancelado", event_date: "2027-01-16" }),
+  ], [entry({ event_id: "confirmado" })], today);
+  const { range } = analysisRanges("mes", today, {});
+  assert.deepEqual(filteredEvents(rows, range, emptyFilters).map(row => row.id), ["planejado", "confirmado"]);
+  assert.equal(rows.find(row => row.id === "confirmado").gross, 5000);
+  assert.deepEqual(rows.map(row => row.id), ["planejado", "confirmado", "legado"]);
 });

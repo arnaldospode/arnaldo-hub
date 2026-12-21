@@ -9,7 +9,6 @@ type Amounts = { gross: number; fees: number; expenses: number; profit: number }
 export type AnalyzedEvent = Amounts & Pick<EventInput, "id" | "title" | "event_date" | "sport" | "city"> & {
   hours: number; platforms: string[]; categories: Record<string, number>;
 };
-export const realized = ["realizado", "fotografado", "em_edicao", "pronto_publicacao", "publicado", "finalizado"];
 export const periodLabels = { mes: "Este mês", mesAnterior: "Mês anterior", dias30: "Últimos 30 dias",
   dias90: "Últimos 90 dias", ano: "Este ano", personalizado: "Período personalizado" } as const;
 export type AnalysisPeriod = keyof typeof periodLabels;
@@ -25,7 +24,7 @@ export function coverageRows(events: EventInput[], entries: EntryInput[], today:
     list.push(entry);
     linked.set(entry.event_id, list);
   }
-  return events.filter(event => realized.includes(event.status) && event.event_date <= today).map(event => {
+  return events.filter(event => event.status !== "cancelado" && event.event_date <= today).map(event => {
     const categories = new Map<string, number>();
     const addExpense = (name: string, value: number) => {
       if (value) categories.set(name, (categories.get(name) ?? 0) + value);
