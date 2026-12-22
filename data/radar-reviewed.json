@@ -43,5 +43,16 @@
     "source_url": "https://www.trichip.com.br/evento/five-run-2027-2026",
     "confidence": "oficial",
     "verified_on": "2026-12-17"
+  },
+  {
+    "title": "3ª Corrida Ativa - 2027",
+    "sport": "Corrida de rua",
+    "event_date": "2027-04-18",
+    "event_time": "08:00",
+    "city": "Casca",
+    "state": "RS",
+    "source_url": "https://www.trichip.com.br/evento/3-corrida-ativa-2027",
+    "confidence": "oficial",
+    "verified_on": "2026-12-22"
   }
 ]
