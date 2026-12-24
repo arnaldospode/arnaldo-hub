@@ -72,7 +72,7 @@ export default function Home() {
           </div>
           <div className={styles.wrap}>
             <h1 id="titulo"><span>Você captura grandes momentos.</span> <span>Nós simplificamos o resto.</span></h1>
-            <p className={styles.lead}>Encontre eventos, organize suas coberturas, divulgue as fotos e veja quanto sobrou em cada uma.</p>
+            <p className={styles.lead}>Feito de fotógrafo para fotógrafo. Encontre eventos, organize suas coberturas, divulgue as fotos e veja quanto sobrou em cada uma.</p>
             <div className={styles.actions}>
               <Link className={styles.button} href={signup ? "/login/cadastro" : "/login"}>{signup ? "Criar conta grátis" : "Entrar no Hub"}</Link>
               {signup && <p>7 dias com tudo liberado, sem cartão</p>}
@@ -97,6 +97,16 @@ export default function Home() {
             <p>Todas estas artes saíram do Editor. Troque a foto, o texto e as cores.</p>
           </div>
           <ArtWall />
+        </section>
+
+        <section className={styles.maker} aria-labelledby="autor">
+          <div className={styles.wrap}>
+            <h2 id="autor">Feito de fotógrafo para fotógrafo</h2>
+            <div>
+              <p>Eu também passo o fim de semana na beira da quadra e na linha de chegada. Criei o Hub para resolver o que vem antes e depois da foto: achar o evento, organizar o dia, avisar que a galeria está no ar e saber quanto sobrou.</p>
+              <p><strong>Arnaldo Spode</strong>Fotógrafo esportivo no Rio Grande do Sul e criador do Hub</p>
+            </div>
+          </div>
         </section>
 
         <section className={styles.simulate} id="simulador" aria-labelledby="simulador-titulo">
