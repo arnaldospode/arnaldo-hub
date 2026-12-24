@@ -1,11 +1,13 @@
 import { Brand } from "@/components/brand";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { requireAccount } from "@/lib/auth";
 import { calendarToday, prettyDate } from "@/modules/calendar/dates";
 import { beginCheckout, cancelSubscription } from "@/modules/billing/actions";
 import { accessState, nextDue, type Payment, type Subscription } from "@/modules/billing/model";
 import { billingDB, gateway, receiptUrl } from "@/modules/billing/server";
-import { legalUrls, planPrice } from "@/modules/billing/config";
+import { legalUrls, paymentPath, planPrice } from "@/modules/billing/config";
+import { syncSubscription } from "@/modules/billing/sync";
 import { signOut } from "@/app/login/actions";
 import "../(privado)/perfil/profile.css";
 
@@ -13,6 +15,7 @@ export const metadata = { title:"Minha assinatura" };
 
 const messages: Record<string,string> = {
   enviado:"Aguardando confirmação do pagamento pelo Asaas. Atualize a página para consultar o status.",
+  atualizado:"Situação do pagamento atualizada.",
   cancelado:"Checkout interrompido.",
   expirado:"O checkout expirou. Você pode iniciar outro.",
   encerrado:"Renovação cancelada.",
@@ -63,7 +66,10 @@ export default async function SubscriptionPage({ searchParams }: { searchParams:
       </section>
     </main>;
   }
-  const [{ retorno }, billing] = await Promise.all([searchParams,readBilling(user.id)]);
+  const { retorno } = await searchParams;
+  // The webhook is the fast path. This check covers delayed or lost deliveries.
+  if (retorno !== "atualizado" && await syncSubscription(user.id)) redirect(paymentPath + "?retorno=atualizado");
+  const billing = await readBilling(user.id);
   const { terms, privacy } = legalUrls();
   const open = billing?.history.find(item=>!item.cancelled_at);
   const subscription = open ?? billing?.history[0];

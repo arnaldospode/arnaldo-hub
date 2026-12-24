@@ -53,3 +53,7 @@ export function firstChargeDate(now: Date, trial?: string | null) {
 export function trialDaysLeft(expiresAt: string, now = Date.now()) {
   return Math.max(0, Math.ceil((Date.parse(expiresAt) - now) / 86_400_000));
 }
+
+export function needsSync(payments: Pick<Payment, "status" | "due_date">[], today: string) {
+  return !payments.some(item => ["CONFIRMED", "RECEIVED"].includes(item.status) && today < (nextDue(item.due_date) ?? ""));
+}
