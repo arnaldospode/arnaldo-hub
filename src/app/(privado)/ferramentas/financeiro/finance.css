@@ -77,6 +77,10 @@
 .fin-overview-stats .fin-stat { padding: 15px; gap: 7px; }
 .fin-overview-stats .fin-stat > strong { font-size: clamp(1rem,2vw,1.5rem); overflow-wrap: anywhere; }
 .fin-overview-stats .fin-stat:nth-child(3) strong:not([data-negative="true"]) { color: var(--success-ink); }
+.fin-stat-average { display: grid; gap: 1px; padding: 8px 10px; border-radius: 8px; background: var(--accent-soft); font-size: .8rem; }
+.finance-page .fin-stat-average > * { color: var(--accent); }
+.fin-stat-average strong { font-size: .95rem; font-variant-numeric: tabular-nums; }
+.fin-stat-average small { font-size: .72rem; }
 .fin-evolution h2,.fin-overview-lists h2 { font-size: 1rem; }
 .fin-evolution-chart { width: 100%; height: clamp(130px,18vw,205px); }
 .fin-evolution-guide { stroke: var(--line); stroke-width: 1; }

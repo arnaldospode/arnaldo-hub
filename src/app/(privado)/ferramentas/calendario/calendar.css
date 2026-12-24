@@ -263,3 +263,13 @@
 .cal-coverage-table thead { color: var(--muted); border-bottom: 1px solid var(--line); }
 
 .cal-create-art { justify-self: start; }
+
+.cal-heading-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cal-fotto-list { display: grid; gap: 8px; }
+.cal-fotto-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) 145px; align-items: center; gap: 4px 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.cal-fotto-list small { grid-column: 2 / -1; color: var(--muted); }
+.cal-form .cal-fotto-all { display: flex; align-items: center; gap: 8px; }
+@media (max-width: 520px) {
+  .cal-fotto-list li { grid-template-columns: auto minmax(0, 1fr); }
+  .cal-fotto-list li > input[type="date"] { grid-column: 2; }
+}

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowDownLeft, ArrowUpRight, Bell, Camera, CalendarDays, CircleCheck, Clock3, ChevronLeft, ChevronRight, Plus, Wallet } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Bell, Camera, CalendarDays, CircleCheck, Clock3, Download, ChevronLeft, ChevronRight, Plus, Wallet } from "lucide-react";
 import { calendarUrl, dateKey, monthStart, parseDate, prettyDate, shiftDays, shiftMonths, views, weekStart, type CalendarView } from "./dates";
 import { normalizeEventColor } from "./colors";
 import { localClock, reminderKinds, reminderTime } from "./workflow";
@@ -11,6 +11,7 @@ import { CalendarFilters } from "./calendar-filters";
 import { emptyFilters, matchingEvents, viewRange, withinRange, type DateRange, type Period } from "./filters";
 import { moveEvent } from "./actions";
 import { EventForm } from "./event-form";
+import { FottoEvents } from "./fotto-events";
 import { periodResult, money, statuses, type CalendarEvent } from "./model";
 
 const weekdays = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
@@ -32,6 +33,7 @@ export function Calendar({ selected, view, today, clock, events, loadError, init
   const [filters, setFilters] = useState(emptyFilters);
   const [now, setNow] = useState(clock);
   const [notice, setNotice] = useState("");
+  const [importing, setImporting] = useState(false);
   const [focusedDay, setFocusedDay] = useState<{ period: string; day: string }>();
   const drag = useRef<{ event: CalendarEvent; pointer: number; x: number; y: number; moved: boolean } | null>(null);
   const draggedClick = useRef(false);
@@ -224,7 +226,8 @@ export function Calendar({ selected, view, today, clock, events, loadError, init
     <section className="calendar-page">
       <header className="cal-heading">
         <div><h1>Calendário</h1><p>Organize suas coberturas e acompanhe os resultados do período.</p></div>
-        <button type="button" className="primary-button cal-new" disabled={loadError} onClick={() => open(activeDay)}><Plus size={18} /> Novo evento</button>
+        <div className="cal-heading-actions"><button type="button" className="cal-button" disabled={loadError} onClick={() => setImporting(true)}><Download size={16} /> Trazer do Fotto</button>
+          <button type="button" className="primary-button cal-new" disabled={loadError} onClick={() => open(activeDay)}><Plus size={18} /> Novo evento</button></div>
       </header>
 
       {moveError && <p className="form-error" role="alert">{moveError}</p>}
@@ -336,6 +339,7 @@ export function Calendar({ selected, view, today, clock, events, loadError, init
         </div>)}
       </div></details>}
 
+      {importing && <FottoEvents onClose={() => setImporting(false)} onDone={message => { setImporting(false); setNotice(message); router.refresh(); }} />}
       <dialog className="cal-dialog" ref={dialog} aria-labelledby="calendar-dialog-title" onClose={() => setDraft(null)}>
         {draft && <EventForm key={draft.duplicate ? "duplicate" : draft.event?.id ?? "new"} {...draft}
           onDuplicate={event => setDraft({ date: "", event, duplicate: true })}
