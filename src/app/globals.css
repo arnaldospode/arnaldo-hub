@@ -13,7 +13,7 @@ button { cursor: pointer; }
 a, button, input { -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 .brand { display: inline-flex; align-items: center; gap: 9px; }
-.brand-mark { flex: none; color: var(--brand-accent, var(--accent)); }
+.brand-mark { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 8px; background: #2563eb; color: #fff; }
 .brand-wordmark { font-size: .92rem; font-weight: 750; line-height: 1.2; }
 .brand-wordmark strong { color: var(--brand-accent, var(--accent)); }
 .icon-button {
