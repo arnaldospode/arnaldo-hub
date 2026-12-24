@@ -20,6 +20,7 @@ const messages: Record<string,string> = {
   expirado:"O checkout expirou. Você pode iniciar outro.",
   encerrado:"Renovação cancelada.",
   erro:"Não foi possível concluir a operação. Consulte a situação da assinatura antes de tentar novamente.",
+  semresposta:"Não conseguimos confirmar com o Asaas se já existe um pagamento seu. Por segurança, nenhuma cobrança nova foi aberta. Tente novamente em alguns minutos.",
   indisponivel:"Pagamento indisponível. Tente novamente mais tarde.",
 };
 const labels: Record<string,string> = {
