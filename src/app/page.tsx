@@ -19,8 +19,8 @@ export const metadata: Metadata = {
   description,
   alternates: { canonical: "/" },
   robots: { index: true, follow: true },
-  openGraph: { title, description, type: "website", url: "/", locale: "pt_BR", images: ["/landing/campo.webp"] },
-  twitter: { card: "summary_large_image", title, description, images: ["/landing/campo.webp"] },
+  openGraph: { title, description, type: "website", url: "/", locale: "pt_BR", images: ["/landing/camera.webp"] },
+  twitter: { card: "summary_large_image", title, description, images: ["/landing/camera.webp"] },
 };
 
 const extras = [
@@ -67,11 +67,11 @@ export default function Home() {
       <main id="conteudo" tabIndex={-1}>
         <section className={styles.hero} aria-labelledby="titulo">
           <div className={styles.photo} aria-hidden="true">
-            <Image src="/landing/campo.webp" alt="" fill sizes="(max-width: 860px) 160vw, 90vw" unoptimized preload />
+            <Image src="/landing/camera.webp" alt="" fill sizes="(max-width: 860px) 160vw, 90vw" unoptimized preload />
             <div className={styles.focus}><i /><i /><i /><i /></div>
           </div>
           <div className={styles.wrap}>
-            <h1 id="titulo"><span>Você captura grandes momentos.</span> <span>Nós simplificamos o resto.</span></h1>
+            <h1 id="titulo"><span>Você captura grandes momentos.</span> <span>Nós simplificamos<br />o resto.</span></h1>
             <p className={styles.lead}>Feito de fotógrafo para fotógrafo. Encontre eventos, organize suas coberturas, divulgue as fotos e veja quanto sobrou em cada uma.</p>
             <div className={styles.actions}>
               <Link className={styles.button} href={signup ? "/login/cadastro" : "/login"}>{signup ? "Criar conta grátis" : "Entrar no Hub"}</Link>
@@ -93,10 +93,10 @@ export default function Home() {
 
         <section className={styles.arts} aria-labelledby="modelos">
           <div className={styles.wrap}>
-            <h2 id="modelos">30 modelos esperando a sua foto</h2>
-            <p>Todas estas artes saíram do Editor. Troque a foto, o texto e as cores.</p>
+            <h2 id="modelos">Sua foto vira arte em minutos</h2>
+            <p>O Editor tem 30 modelos. Estes são quatro deles: troque a foto, o texto e as cores.</p>
+            <ArtWall />
           </div>
-          <ArtWall />
         </section>
 
         <section className={styles.maker} aria-labelledby="autor">
@@ -140,7 +140,7 @@ export default function Home() {
         </section>
 
         <section className={styles.closing} aria-labelledby="final">
-          <Image src="/sports-editorial.webp" alt="" fill sizes="100vw" unoptimized />
+          <Image src="/landing/camera.webp" alt="" fill sizes="100vw" unoptimized />
           <div className={styles.wrap}>
             <h2 id="final">Prepare sua próxima cobertura</h2>
             <Link className={styles.button} href={signup ? "/login/cadastro" : "/login"}>{signup ? "Criar conta grátis" : "Entrar no Hub"}</Link>

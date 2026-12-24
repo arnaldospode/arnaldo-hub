@@ -1,14 +1,16 @@
 import Image from "next/image";
-import { presets } from "@/modules/editor/quick/art";
 import styles from "./art-wall.module.css";
 
-const names = Object.keys(presets);
-const rows = [0, 1, 2].map(row => names.filter((_, index) => index % 3 === row));
+// Real exports of these templates in the editor.
+const arts = [
+  { file: "classico", alt: "Arte do modelo Clássico: Fotos no ar" },
+  { file: "contraataque", alt: "Arte do modelo Contra-ataque: Contra ataque" },
+  { file: "medalha", alt: "Arte do modelo Medalha: Momento de glória" },
+  { file: "quadra", alt: "Arte do modelo Quadra: Fotos da quadra" },
+];
 
-// Every image is a real export of the template with the same name in the editor.
 export function ArtWall() {
-  return <div className={styles.wall} role="img" aria-label="Os 30 modelos do Editor de Artes, com títulos como Fotos no ar, Grande final e Dia de prova">
-    <div>{rows.map((row, index) => <div key={index} className={styles.row}>{row.map(name =>
-      <Image key={name} src={`/landing/modelos/${name}.webp`} alt="" width={324} height={576} unoptimized />)}</div>)}</div>
-  </div>;
+  return <ul className={styles.arts}>{arts.map(({ file, alt }) => <li key={file}>
+    <Image src={`/landing/modelos/${file}.webp`} alt={alt} width={540} height={960} unoptimized />
+  </li>)}</ul>;
 }

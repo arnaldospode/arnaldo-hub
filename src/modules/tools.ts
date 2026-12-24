@@ -1,4 +1,4 @@
-import { GitCompareArrows, ChartNoAxesCombined, Calculator, CalendarDays, Palette, Radar, Wallet } from "lucide-react";
+import { GitCompareArrows, ChartNoAxesCombined, Calculator, CalendarDays, Palette, Radar, UsersRound, Wallet } from "lucide-react";
 
 export const tools = {
   calendar: {
@@ -6,6 +6,13 @@ export const tools = {
     description: "Organize seus eventos esportivos e acompanhe ganhos e despesas.",
     href: "/ferramentas/calendario",
     icon: CalendarDays,
+    status: "Disponível",
+  },
+  team: {
+    title: "Gestão de Equipe",
+    description: "Escale sua equipe nos eventos e avise cada pessoa pelo WhatsApp.",
+    href: "/ferramentas/equipe",
+    icon: UsersRound,
     status: "Disponível",
   },
   finance: {
