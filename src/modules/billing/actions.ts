@@ -6,11 +6,7 @@ import { z } from "zod";
 import { requireAccount } from "@/lib/auth";
 import { legalUrls, paymentPath } from "./config";
 import { firstChargeDate } from "./model";
-<<<<<<< HEAD
-import { syncSubscription } from "./sync";
-=======
 import { confirmSubscription } from "./sync";
->>>>>>> claude/assinatura-dupla
 import { asaas, billingDB, callbackOrigin, checkoutUrl, gateway } from "./server";
 
 function result(value: string): never {
@@ -24,9 +20,6 @@ export async function beginCheckout() {
   if (!terms || !privacy || !callback || !gateway()) result("indisponivel");
 
   // A paid checkout that was not confirmed yet must not lead to a second subscription.
-<<<<<<< HEAD
-  if (await syncSubscription(user.id)) result("atualizado");
-=======
   // Without an answer from Asaas nothing new is opened.
   let confirmed: boolean;
   try {
@@ -36,7 +29,6 @@ export async function beginCheckout() {
     result("semresposta");
   }
   if (confirmed) result("atualizado");
->>>>>>> claude/assinatura-dupla
 
   let destination: string;
   try {
