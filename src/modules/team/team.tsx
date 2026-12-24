@@ -100,7 +100,8 @@ export function Team({ members, events, assignments, days, today, next, failed }
   const [tab, setTab] = useState<"evento" | "pessoa" | "pessoas">("evento");
   const [open, setOpen] = useState<Window>(null);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [notice, setNoticeState] = useState({ text: "", count: 0 });
+  const setNotice = (text: string) => setNoticeState(old => ({ text, count: old.count + 1 }));
   const [busy, start] = useTransition();
   const [removing, setRemoving] = useState<string | null>(null);
   const active = members.filter(member => member.active);
@@ -114,8 +115,8 @@ export function Team({ members, events, assignments, days, today, next, failed }
     assignments.filter(item => item.event_id === event.id && item.member_id === id && item.confirmation !== "recusado").map(item => ({ event, item, onOpen: () => show({ kind: "assignment", event, item }) })));
 
   useEffect(() => {
-    if (!notice) return;
-    const timer = setTimeout(() => setNotice(""), 5000);
+    if (!notice.text) return;
+    const timer = setTimeout(() => setNoticeState(old => ({ ...old, text: "" })), 5000);
     return () => clearTimeout(timer);
   }, [notice]);
 
@@ -237,6 +238,6 @@ export function Team({ members, events, assignments, days, today, next, failed }
       {open.kind === "member" ? <MemberForm member={open.member} busy={busy} error={error} run={run} fail={setError} />
         : <AssignmentForm event={open.event} item={open.item} members={members} events={events} assignments={assignments} busy={busy} error={error} run={run} fail={setError} />}
     </Dialog>}
-    {notice && <p className="tm-notice" role="status">{notice}</p>}
+    {notice.text && <p key={notice.count} className="tm-notice" role="status">{notice.text}</p>}
   </div>;
 }
