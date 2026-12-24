@@ -1,18 +1,18 @@
 import { GitCompareArrows, ChartNoAxesCombined, Calculator, CalendarDays, Palette, Radar, Wallet } from "lucide-react";
 
 export const tools = {
-  editor: {
-    title: "Editor de Artes",
-    description: "Crie e personalize artes para suas redes sociais.",
-    href: "/ferramentas/editor",
-    icon: Palette,
-    status: "Disponível",
-  },
   calendar: {
     title: "Calendário",
     description: "Organize seus eventos esportivos e acompanhe ganhos e despesas.",
     href: "/ferramentas/calendario",
     icon: CalendarDays,
+    status: "Disponível",
+  },
+  finance: {
+    title: "Financeiro",
+    description: "Acompanhe receitas, despesas e a rentabilidade das coberturas.",
+    href: "/ferramentas/financeiro",
+    icon: Wallet,
     status: "Disponível",
   },
   radar: {
@@ -22,18 +22,18 @@ export const tools = {
     icon: Radar,
     status: "Disponível",
   },
+  editor: {
+    title: "Editor de Artes",
+    description: "Crie e personalize artes para suas redes sociais.",
+    href: "/ferramentas/editor",
+    icon: Palette,
+    status: "Disponível",
+  },
   eventCalculator: {
     title: "Calculadora de Eventos",
     description: "Estime custos, vendas e lucro antes de confirmar uma cobertura.",
     href: "/ferramentas/calculadora-eventos",
     icon: Calculator,
-    status: "Disponível",
-  },
-  finance: {
-    title: "Financeiro",
-    description: "Acompanhe receitas, despesas e a rentabilidade das coberturas.",
-    href: "/ferramentas/financeiro",
-    icon: Wallet,
     status: "Disponível",
   },
   eventAnalysis: {
