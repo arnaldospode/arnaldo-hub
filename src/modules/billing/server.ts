@@ -48,7 +48,6 @@ export function receiptUrl(value: string | null | undefined) {
 export async function asaas<T>(path: string, schema: z.ZodType<T>, method = "GET", payload?: object) {
   const config = gateway();
   if (!config) throw new Error("Asaas indisponível.");
-  if (method === "GET") throw new Error("SIMULACAO de queda");
   const res = await fetch(config.api + path, {
     method, redirect: "error", cache: "no-store", signal: AbortSignal.timeout(10000),
     headers: { "Content-Type": "application/json", "User-Agent": "FotografoEsportivoHub/1.0", access_token: config.key },
