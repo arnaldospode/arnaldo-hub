@@ -1,0 +1,13 @@
+.wall { height: clamp(520px, 62vw, 900px); overflow: hidden; }
+.wall > div { display: grid; gap: 14px; transform: translateY(-7%) rotate(-5deg) scale(1.08); transform-origin: 50% 0; }
+.row { display: flex; gap: 14px; width: max-content; }
+.row img { flex: none; width: clamp(138px, 12.4vw, 300px); height: auto; border-radius: 6px; }
+.row:nth-child(2) { translate: calc(100vw - 100%); }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .wall { view-timeline: --wall; }
+    .row { animation: drift linear both; animation-timeline: --wall; }
+    .row:nth-child(2) { translate: none; animation-direction: reverse; }
+  }
+}
+@keyframes drift { from { translate: 0; } to { translate: calc(100vw - 100%); } }
