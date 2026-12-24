@@ -151,3 +151,11 @@ test("venda do Calendário entra no saldo só depois da baixa", () => {
   assert.equal(cashBalance([], [sale], payments, today), 70000);
   assert.equal(statusLabel(sale, paidIndex(payments).get(id), today), "Recebido");
 });
+
+const { periodResult } = await import("../src/modules/calendar/model.ts");
+test("evento cancelado perde a venda e mantém as despesas", () => {
+  const active = periodResult(event("a"));
+  const cancelled = periodResult(event("a", { status: "cancelado" }));
+  assert.deepEqual([active.received, active.expenses, active.profit], [9000, 3000, 6000]);
+  assert.deepEqual([cancelled.gross, cancelled.commission, cancelled.expenses, cancelled.profit], [0, 0, 3000, -3000]);
+});

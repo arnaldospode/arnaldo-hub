@@ -11,7 +11,7 @@ import { CalendarFilters } from "./calendar-filters";
 import { emptyFilters, matchingEvents, viewRange, withinRange, type DateRange, type Period } from "./filters";
 import { moveEvent } from "./actions";
 import { EventForm } from "./event-form";
-import { eventResult, money, statuses, type CalendarEvent } from "./model";
+import { periodResult, money, statuses, type CalendarEvent } from "./model";
 
 const weekdays = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 
@@ -60,7 +60,7 @@ export function Calendar({ selected, view, today, clock, events, loadError, init
   }
   const dayEvents = matching.filter(event => event.event_date === activeDay && (!customPeriod || withinRange(activeDay, filters)));
   const totals = period.reduce((sum, event) => {
-    const result = eventResult(event);
+    const result = periodResult(event);
     return {
       pending: sum.pending + Number(!["publicado", "finalizado", "cancelado"].includes(event.status)),
       published: sum.published + Number(["publicado", "finalizado"].includes(event.status)),
@@ -69,7 +69,7 @@ export function Calendar({ selected, view, today, clock, events, loadError, init
     };
   }, { pending: 0, published: 0, revenue: 0, expenses: 0, profit: 0, sold: 0 });
   const monthTotals = matching.filter(event => event.event_date.startsWith(month)).reduce((sum, event) => {
-    const result = eventResult(event);
+    const result = periodResult(event);
     return { gross: sum.gross + result.gross, fees: sum.fees + result.commission, revenue: sum.revenue + result.received, expenses: sum.expenses + result.expenses, profit: sum.profit + result.profit };
   }, { gross: 0, fees: 0, revenue: 0, expenses: 0, profit: 0 });
   const cards = [

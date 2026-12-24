@@ -69,6 +69,13 @@ export function eventResult(event: Pick<CalendarEvent, "earnings" | "fuel" | "fo
   };
 }
 
+// A cancelled event brings no sale, but its expenses still count.
+export function periodResult(event: Parameters<typeof eventResult>[0] & Pick<CalendarEvent, "status">) {
+  if (event.status !== "cancelado") return eventResult(event);
+  const { performance, ...workflow } = event.workflow;
+  return eventResult({ ...event, earnings: 0, workflow: { ...workflow, performance: { ...performance, commission: 0 } } });
+}
+
 export function compareCoverage(forecast: CoverageForecast, actual: ReturnType<typeof eventResult>) {
   const received = forecast.gross - forecast.commission;
   const profit = received - forecast.expenses;

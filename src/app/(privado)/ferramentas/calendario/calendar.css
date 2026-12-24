@@ -185,8 +185,9 @@
 @media (max-width: 700px) {
   .cal-period-nav .icon-button, .cal-button { min-height: 36px; }
   .cal-period-nav .icon-button { min-width: 36px; }
-  .cal-grid-mes .cal-chip { width: fit-content; padding: 4px; margin-inline: auto; }
-  .cal-grid-mes .cal-chip .cal-event-copy { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .cal-grid-mes .cal-chip { padding: 3px 2px 3px 3px; }
+  .cal-grid-mes .cal-chip .cal-dot { display: none; }
+  .cal-grid-mes .cal-chip strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
   .cal-grid-mes .cal-day-number, .cal-grid-mes .cal-day-more { margin-inline: auto; }
 }
 
@@ -221,7 +222,7 @@
 @media (max-width: 700px) {
   .cal-grid-mes .cal-day { min-height: 68px; }
   .cal-grid-mes .cal-day-number { width: 32px; height: 32px; }
-  .cal-grid-mes .cal-movable { min-width: 26px; min-height: 22px; justify-content: center; }
+  .cal-grid-mes .cal-movable { min-height: 22px; }
   .cal-upcoming .cal-event-row { min-height: 42px; }
 }
 

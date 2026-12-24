@@ -24,7 +24,7 @@
 .ec-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: fit-content; min-height: 38px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--ink); font-size: .81rem; font-weight: 650; cursor: pointer; text-decoration: none; }
 .ec-button:hover { background: var(--canvas); }
 .ec-button:disabled { opacity: .55; cursor: default; }
-.ec-actions .primary-button { display: inline-flex; align-items: center; gap: 7px; margin: 0; }
+.ec-actions .primary-button { display: inline-flex; align-items: center; gap: 7px; margin: 0; padding-inline: 16px; }
 .ec-details summary { cursor: pointer; font-size: .84rem; font-weight: 650; }
 .ec-details .ec-grid, .ec-breakdown dl { margin-top: 10px; }
 .ec-breakdown summary { color: var(--accent); }
