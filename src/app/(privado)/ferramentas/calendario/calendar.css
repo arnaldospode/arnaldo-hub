@@ -15,7 +15,7 @@
 .cal-layout { display: grid; gap: 14px; align-items: start; }
 .cal-toolbar { flex-wrap: wrap; justify-content: space-between; padding: 12px; border-bottom: 1px solid var(--line); }
 .cal-toolbar h2, .cal-upcoming h2 { font-weight: 700; font-size: 15px; }
-.cal-toolbar h2 { text-transform: capitalize; }
+.cal-toolbar h2::first-letter { text-transform: uppercase; }
 .cal-nav .icon-button { width: 31px; height: 32px; }
 .cal-button, .cal-views a { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 7px; font-size: 12px; }
 .cal-views { gap: 3px; }
@@ -175,7 +175,8 @@
 .cal-day-more { justify-self: start; color: var(--accent); padding: 1px 5px; font-size: 11px; font-weight: 650; }
 .cal-day-agenda { border-top: 1px solid var(--line); }
 .cal-agenda-heading { justify-content: space-between; flex-wrap: wrap; padding: 12px 12px 0; }
-.cal-agenda-heading h2 { font-size: 14px; font-weight: 700; text-transform: capitalize; }
+.cal-agenda-heading h2 { font-size: 14px; font-weight: 700; }
+.cal-agenda-heading h2::first-letter { text-transform: uppercase; }
 .cal-agenda-heading h2 span { display: block; color: var(--muted); font-size: 11px; font-weight: 500; text-transform: none; }
 .cal-summary { margin-top: 14px; padding: 12px; }
 .cal-summary summary { cursor: pointer; font-size: 14px; font-weight: 700; }
@@ -213,7 +214,7 @@
 .cal-month-finance { margin-top: 14px; padding: 12px; }
 .cal-month-finance h2 { font-size: .9rem; font-weight: 700; }
 .cal-month-finance h2 span { margin-inline-start: 6px; color: var(--muted-strong); font-size: .78rem; font-weight: 500; }
-.cal-month-finance dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 9px; }
+.cal-month-finance dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-top: 9px; }
 .cal-month-finance dt { color: var(--muted-strong); font-size: .73rem; }
 .cal-month-finance dd { font-size: .86rem; font-weight: 700; overflow-wrap: anywhere; }
 

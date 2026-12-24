@@ -111,3 +111,25 @@ test("edições com nomes diferentes, datas repetidas, despesas e métricas prop
   assert.deepEqual(difference(null,0),{delta:null,rate:null});
   assert.deepEqual(difference(20,10),{delta:-10,rate:-.5});
 });
+
+const { revenueBreakdown } = await import("../src/modules/finance/analysis.ts");
+const { movements } = await import("../src/modules/finance/model.ts");
+test("Financeiro e Análise conciliam bruto, comissões e receita sem evento", () => {
+  const row = (fields) => ({ id: "x", kind: "receita", state: "pendente", gross: 0, fee: 0, competence: today, due: today,
+    event_id: null, account_id: null, calendar_field: null, ...fields });
+  const ledger = movements([
+    row({ id: "a:earnings", event_id: "a", gross: 80000, fee: 10000, calendar_field: "earnings" }),
+    row({ id: "b:earnings", event_id: "b", gross: 65450, calendar_field: "earnings" }),
+    row({ id: "avulsa", gross: 80000 }),
+    row({ id: "despesa", kind: "despesa", gross: 5000 }),
+  ], [], "competencia");
+  const finance = revenueBreakdown(ledger);
+  assert.deepEqual(finance, { gross: 225450, fees: 10000, revenue: 215450, unlinked: 80000 });
+  const clean = { fuel: 0, extras: [] };
+  const report = summarize(coverageRows([
+    event("a", { ...clean, earnings: 80000, workflow: { performance: { commission: 10000 } } }),
+    event("b", { ...clean, earnings: 65450, workflow: {} }),
+  ], [], today));
+  assert.deepEqual([report.gross, report.fees, report.revenue], [145450, 10000, 135450]);
+  assert.equal(finance.revenue - finance.unlinked, report.revenue);
+});

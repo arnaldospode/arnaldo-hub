@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, TrendingUp, Wallet } from "lucide-react";
 import { prettyDate } from "@/modules/calendar/dates";
 import { money } from "@/modules/calendar/model";
-import { dashboardMetrics, groupRows, metricsMonth } from "./analysis";
+import { dashboardMetrics, groupRows, metricsMonth, revenueBreakdown } from "./analysis";
 import { inRange, kinds, net, paidIndex, remaining, type Entry, type FinancialData, type Range, type Regime } from "./model";
 
 const series = [
@@ -30,11 +30,18 @@ export function Overview({ data, range, regime, detail, ledger, due }: {
     .sort((a, b) => a.entry.due.localeCompare(b.entry.due)).slice(0, 5);
   const recent = data.entries.filter(entry => inRange(entry.competence, range))
     .sort((a, b) => b.competence.localeCompare(a.competence) || b.due.localeCompare(a.due)).slice(0, 5);
+  const breakdown = revenueBreakdown(metrics.rows);
+  const fromCalendar = regime === "competencia" && metrics.rows.some(row => row.entry.calendar_field);
   const stats = [
-    { label: "Receitas", value: metrics.revenue, Icon: ArrowUpRight },
-    { label: "Despesas", value: metrics.expenses, Icon: ArrowDownLeft },
+    { label: "Receitas líquidas", value: metrics.revenue, Icon: ArrowDownLeft, notes: [
+      breakdown.fees > 0 && `Bruto ${money(breakdown.gross)} − comissões ${money(breakdown.fees)}`,
+      breakdown.unlinked > 0 && `${money(breakdown.unlinked)} sem evento vinculado, fora do Calendário e da Análise`,
+    ] },
+    { label: "Despesas", value: metrics.expenses, Icon: ArrowUpRight },
     { label: "Lucro líquido", value: metrics.profit, Icon: TrendingUp },
-    { label: "Saldo disponível", value: metrics.balance, Icon: Wallet },
+    { label: "Saldo disponível", value: metrics.balance, Icon: Wallet, notes: [
+      fromCalendar && "Considera só valores com baixa. Os lançados no Calendário não entram.",
+    ] },
   ];
   const values = groups.flatMap(row => series.map(item => row[item.key]));
   const max = values.reduce((a, b) => Math.max(a, b), 1);
@@ -47,9 +54,10 @@ export function Overview({ data, range, regime, detail, ledger, due }: {
 
   return <>
     <section className="fin-overview-stats" aria-label="Indicadores principais">
-      {stats.map(({ label, value, Icon }) => <article className="fin-card fin-stat" key={label}>
+      {stats.map(({ label, value, Icon, notes }) => <article className="fin-card fin-stat" key={label}>
         <span><Icon size={16} aria-hidden="true" />{label}</span>
         <strong data-negative={value < 0}>{money(value)}</strong>
+        {notes?.map(note => note && <small key={note}>{note}</small>)}
       </article>)}
     </section>
     <section className="fin-card fin-evolution">

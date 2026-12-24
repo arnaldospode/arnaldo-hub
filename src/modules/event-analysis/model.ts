@@ -92,7 +92,7 @@ export function summarize(events: AnalyzedEvent[]) {
       timed++;
     }
   }
-  return { count: events.length, gross, fees, expenses, profit, average: events.length ? profit / events.length : null,
+  return { count: events.length, gross, fees, revenue: gross - fees, expenses, profit, average: events.length ? profit / events.length : null,
     margin: gross > 0 ? profit / gross : null, hourly: hours > 0 ? knownProfit / hours : null, timed };
 }
 

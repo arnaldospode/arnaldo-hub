@@ -30,9 +30,10 @@ const rankLabels = {
   sport: "Modalidades esportivas", city: "Cidades", weekday: "Dias da semana", platform: "Plataformas",
 } as const;
 type RankType = keyof typeof rankLabels;
-const formatters = [String, money, money, money, money, percent, money] as const;
+const formatters = [String, money, money, money, money, money, money, percent, money] as const;
 const cards = [
   ["count", "Eventos no período", CalendarDays], ["gross", "Faturamento bruto", CircleDollarSign],
+  ["fees", "Comissões", Percent], ["revenue", "Receitas líquidas", CircleDollarSign],
   ["expenses", "Total de despesas", Wallet], ["profit", "Lucro líquido", TrendingUp],
   ["average", "Lucro médio por evento", ChartNoAxesCombined], ["margin", "Margem de lucro", Percent],
   ["hourly", "Ganho médio por hora", Clock3],

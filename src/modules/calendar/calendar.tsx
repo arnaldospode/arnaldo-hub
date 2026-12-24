@@ -70,8 +70,8 @@ export function Calendar({ selected, view, today, clock, events, loadError, init
   }, { pending: 0, published: 0, revenue: 0, expenses: 0, profit: 0, sold: 0 });
   const monthTotals = matching.filter(event => event.event_date.startsWith(month)).reduce((sum, event) => {
     const result = eventResult(event);
-    return { revenue: sum.revenue + result.received, expenses: sum.expenses + result.expenses, profit: sum.profit + result.profit };
-  }, { revenue: 0, expenses: 0, profit: 0 });
+    return { gross: sum.gross + result.gross, fees: sum.fees + result.commission, revenue: sum.revenue + result.received, expenses: sum.expenses + result.expenses, profit: sum.profit + result.profit };
+  }, { gross: 0, fees: 0, revenue: 0, expenses: 0, profit: 0 });
   const cards = [
     { label: "Eventos encontrados", value: String(period.length), icon: CalendarDays },
     { label: "Pendentes", value: String(totals.pending), icon: Clock3 },
@@ -321,6 +321,10 @@ export function Calendar({ selected, view, today, clock, events, loadError, init
       {!loadError && <section className="cal-panel cal-month-finance" aria-labelledby="cal-month-finance">
         <h2 id="cal-month-finance">Financeiro <span>{prettyDate(selected, { month: "long", year: "numeric" })}</span></h2>
         <dl>
+          {monthTotals.fees > 0 && <>
+            <div><dt>Faturamento bruto</dt><dd>{money(monthTotals.gross)}</dd></div>
+            <div><dt>Comissões</dt><dd>{money(monthTotals.fees)}</dd></div>
+          </>}
           <div><dt>Receitas líquidas</dt><dd>{money(monthTotals.revenue)}</dd></div>
           <div><dt>Despesas</dt><dd>{money(monthTotals.expenses)}</dd></div>
           <div><dt>Lucro</dt><dd>{money(monthTotals.profit)}</dd></div>
