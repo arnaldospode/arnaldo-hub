@@ -30,6 +30,29 @@ export async function storePayment(db: ReturnType<typeof billingDB>, eventKey: s
   return data === true;
 }
 
+const page = z.object({ data: z.array(paymentSchema), hasMore: z.boolean().nullish() });
+
+// The checkoutSession filter returns no recurring charges, so a new checkout is
+// located by its creation date and matched by the identifier in each charge.
+async function findCharges(subscription: Subscription) {
+  if (subscription.provider_subscription) {
+    const list = await asaas("/subscriptions/" + encodeURIComponent(subscription.provider_subscription) + "/payments", page);
+    return list.data.filter(item => item.subscription === subscription.provider_subscription);
+  }
+  const range = new URLSearchParams({
+    billingType: "CREDIT_CARD", limit: "100",
+    "dateCreated[ge]": calendarToday(new Date(subscription.created_at)),
+    "dateCreated[le]": calendarToday(new Date(subscription.checkout_expires_at)),
+  });
+  for (let offset = 0; offset < 2000; offset += 100) {
+    range.set("offset", String(offset));
+    const list = await asaas("/payments?" + range, page);
+    const found = list.data.filter(item => item.checkoutSession === subscription.checkout_id);
+    if (found.length || !list.hasMore) return found;
+  }
+  return [];
+}
+
 // Asks Asaas about the open subscription only while there is something to confirm.
 export async function syncSubscription(userId: string) {
   if (!gateway()) return false;
@@ -40,29 +63,16 @@ export async function syncSubscription(userId: string) {
     const known = await db.from("billing_payments").select("*").eq("subscription_id", open.data.id).returns<Payment[]>();
     if (known.error || !needsSync(known.data, calendarToday())) return false;
     const observedAt = new Date().toISOString();
-    const query = open.data.provider_subscription ? "subscription=" + encodeURIComponent(open.data.provider_subscription)
-      : "checkoutSession=" + encodeURIComponent(open.data.checkout_id);
-    const raw = await asaas("/payments?limit=100&" + query, z.object({ data: z.array(z.record(z.string(), z.unknown())) }));
-    console.info("DIAG", JSON.stringify({ total: raw.data.length, itens: raw.data.map(item => ({ sessao: item.checkoutSession === open.data?.checkout_id ? "igual" : typeof item.checkoutSession, assinatura: !!item.subscription, tipo: item.billingType, status: item.status, valor: item.value, erro: paymentSchema.safeParse(item).error?.issues.map(i => i.path.join(".") + ":" + i.code) })) }));
-    if (!raw.data.length) {
-      const any = z.object({ data: z.array(z.record(z.string(), z.unknown())) });
-      const day = open.data.created_at.slice(0, 10);
-      const recent = await asaas("/payments?limit=20&billingType=CREDIT_CARD&" + encodeURIComponent("dateCreated[ge]") + "=" + day, any);
-      const subs = await asaas("/subscriptions?limit=5", any);
-      const show = (item: Record<string, unknown>) => Object.fromEntries(Object.entries(item).filter(([key]) => /session|checkout|external|subscription|status|billingType|^value|dateCreated|dueDate|^object$/i.test(key)));
-      console.info("DIAG2", JSON.stringify({ pag: recent.data.map(show), ass: subs.data.map(show), esperado: open.data.checkout_id }));
-    }
-    const list = { data: z.array(paymentSchema).parse(raw.data) };
+    const charges = await findCharges(open.data);
     let changed = false;
-    for (const item of list.data) {
-      const matches = open.data.provider_subscription ? item.subscription === open.data.provider_subscription : item.checkoutSession === open.data.checkout_id;
+    for (const item of charges) {
       const current = known.data.find(row => row.provider_id === item.id);
-      if (!matches || (current && (current.status === item.status || current.status === "REFUSED" && item.status === "PENDING"))) continue;
+      if (current && (current.status === item.status || current.status === "REFUSED" && item.status === "PENDING")) continue;
       if (await storePayment(db, `consulta:${item.id}:${item.status}`, item, observedAt)) changed = true;
     }
     return changed;
   } catch (error) {
-    console.error("Falha ao consultar o pagamento no Asaas.", error instanceof Error ? error.message.slice(0, 300) : (error as { code?: string })?.code);
+    console.error("Falha ao consultar o pagamento no Asaas.", error instanceof Error ? error.name : "");
     return false;
   }
 }

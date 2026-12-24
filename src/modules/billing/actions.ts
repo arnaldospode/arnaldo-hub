@@ -6,6 +6,7 @@ import { z } from "zod";
 import { requireAccount } from "@/lib/auth";
 import { legalUrls, paymentPath } from "./config";
 import { firstChargeDate } from "./model";
+import { syncSubscription } from "./sync";
 import { asaas, billingDB, callbackOrigin, checkoutUrl, gateway } from "./server";
 
 function result(value: string): never {
@@ -17,6 +18,9 @@ export async function beginCheckout() {
   const callback = callbackOrigin();
   const { terms, privacy } = legalUrls();
   if (!terms || !privacy || !callback || !gateway()) result("indisponivel");
+
+  // A paid checkout that was not confirmed yet must not lead to a second subscription.
+  if (await syncSubscription(user.id)) result("atualizado");
 
   let destination: string;
   try {
