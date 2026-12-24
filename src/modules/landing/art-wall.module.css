@@ -1,13 +1,9 @@
-.wall { height: clamp(520px, 62vw, 900px); overflow: hidden; }
-.wall > div { display: grid; gap: 14px; transform: translateY(-7%) rotate(-5deg) scale(1.08); transform-origin: 50% 0; }
-.row { display: flex; gap: 14px; width: max-content; }
-.row img { flex: none; width: clamp(138px, 12.4vw, 300px); height: auto; border-radius: 6px; }
-.row:nth-child(2) { translate: calc(100vw - 100%); }
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .wall { view-timeline: --wall; }
-    .row { animation: drift linear both; animation-timeline: --wall; }
-    .row:nth-child(2) { translate: none; animation-direction: reverse; }
-  }
+.arts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(12px, 2vw, 28px); padding-bottom: clamp(72px, 9vw, 130px); }
+.arts li:nth-child(even) { translate: 0 clamp(18px, 3vw, 44px); }
+.arts img { width: 100%; height: auto; border-radius: 8px; }
+@media (max-width: 860px) {
+  .arts { display: flex; margin-inline: calc(50% - 50vw); padding-inline: 18px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 18px; scrollbar-width: none; }
+  .arts::-webkit-scrollbar { display: none; }
+  .arts li { flex: 0 0 min(62vw, 270px); scroll-snap-align: start; }
+  .arts li:nth-child(even) { translate: none; }
 }
-@keyframes drift { from { translate: 0; } to { translate: calc(100vw - 100%); } }
