@@ -85,7 +85,7 @@ export default function Home() {
           <div className={styles.wrap}>
             <div className={styles.intro}>
               <h2 id="rotina"><span>O jogo acaba.</span> <span>O trabalho continua.</span></h2>
-              <p>Sete ferramentas acompanham a mesma cobertura, da descoberta do evento até a decisão de voltar. Os dados são de demonstração.</p>
+              <p>Oito ferramentas acompanham a mesma cobertura, da descoberta do evento até a decisão de voltar. Os dados são de demonstração.</p>
             </div>
             <Coverage />
           </div>
@@ -120,7 +120,7 @@ export default function Home() {
         <section className={styles.plan} id="plano" aria-labelledby="plano-titulo">
           <div className={styles.wrap}>
             <div className={styles.price}>
-              <h2 id="plano-titulo">Um plano, as sete ferramentas</h2>
+              <h2 id="plano-titulo">Um plano, as oito ferramentas</h2>
               <p className={styles.amount}><strong>R$ 19,90</strong> por mês</p>
               <p>{signup ? "Comece com 7 dias grátis. Não pedimos cartão." : "Contratação em breve."}</p>
               <Link className={styles.button} href={signup ? "/login/cadastro" : "/login"}>{signup ? "Criar conta grátis" : "Entrar no Hub"}</Link>
