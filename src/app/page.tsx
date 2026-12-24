@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowDown, ArrowRight, ArrowUpRight, CalendarDays, ChartNoAxesColumnIncreasing, Check, ChevronDown, Images, Radar } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { Brand } from "@/components/brand";
+import { Coverage } from "@/modules/landing/coverage";
+import { Simulator } from "@/modules/landing/simulator";
+import "@fontsource/barlow-condensed/latin-700.css";
 import styles from "./landing.module.css";
 import { commercialSignup } from "@/modules/billing/config";
 
@@ -18,11 +21,14 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title, description, images: ["/landing/campo.webp"] },
 };
 
-const features = [
-  { id: "radar", name: "Radar de Eventos", icon: Radar, image: "radar", alt: "Tela do Radar de Eventos com filtros e anúncios que podem ser salvos ou levados ao calendário", heading: "Descubra onde vale estar.", description: "Explore corridas, torneios e outras competições anunciadas. Confira a fonte do evento e leve a data para sua agenda quando decidir acompanhar a cobertura.", items: ["Filtre por modalidade, período e localização.", "Salve favoritos e revise os dados antes de adicionar ao Calendário."] },
-  { id: "calendario", name: "Calendário", icon: CalendarDays, image: "agenda", alt: "Tela do Calendário mensal com coberturas, próximos eventos e lembretes", heading: "O trabalho começa antes da largada.", description: "A cobertura tem horário, equipamento, local e prazo de entrega. Reúna esses detalhes no evento para saber o que preparar e o que falta publicar.", items: ["Veja os compromissos por mês, semana ou lista.", "Organize checklists, lembretes, links da galeria e etapas da cobertura."] },
-  { id: "editor", name: "Editor de Artes", icon: Images, image: "editor-rapido", alt: "Editor de Artes com modelos e campos à esquerda, prévia da arte à direita e botão Baixar PNG", heading: "Da foto à arte, em poucos passos.", description: "Escolha um dos 30 modelos, insira sua foto e arraste para ajustar o enquadramento na prévia. Edite os dados do evento ou carregue um título pronto com fundo transparente.", items: ["Crie artes para Story (1080 × 1920) e Feed (1080 × 1350).", "Confira o resultado na prévia e baixe em PNG para divulgar."] },
-  { id: "financeiro", name: "Financeiro", icon: ChartNoAxesColumnIncreasing, image: "financeiro", alt: "Visão geral do Financeiro com receitas, despesas, lucro e evolução financeira usando valores de demonstração", heading: "Descubra quanto a cobertura rendeu.", description: "Cruze o valor recebido pelas fotos com comissões, pedágios, combustível e pagamentos da equipe. Use o lucro líquido para comparar trabalhos e planejar a próxima cobertura.", items: ["Registre receitas, despesas e contas a pagar ou receber.", "Vincule lançamentos aos eventos e acompanhe os resultados por período."] },
+const tools = [
+  { name: "Radar de Eventos", text: "Eventos esportivos anunciados perto de você" },
+  { name: "Calendário", text: "Coberturas, tarefas, prazos e links das galerias" },
+  { name: "Editor de Artes", text: "30 modelos para divulgar suas fotos" },
+  { name: "Financeiro", text: "Receitas, despesas e lucro por evento" },
+  { name: "Calculadora", text: "Estimativa de lucro antes de aceitar a cobertura" },
+  { name: "Análise de Eventos", text: "Quais coberturas renderam mais" },
+  { name: "Comparador", text: "Dois eventos lado a lado antes de decidir" },
 ];
 
 const questions = [
@@ -39,10 +45,6 @@ function Wordmark() {
   </Link>;
 }
 
-function ProductImage({ name, alt, priority = false }: { name: string; alt: string; priority?: boolean }) {
-  return <Image src={"/landing/" + name + ".webp"} alt={alt} width={1096} height={780} sizes="(max-width: 760px) 92vw, (max-width: 1250px) 57vw, 710px" unoptimized loading={priority ? "eager" : "lazy"} />;
-}
-
 export default function Home() {
   const signup = commercialSignup();
   return (
@@ -52,124 +54,84 @@ export default function Home() {
         <div className={styles.wrap}>
           <Wordmark />
           <nav className={styles.nav} aria-label="Navegação principal">
-            <a className={styles.navItem} href="#plataforma">Plataforma</a>
-            <a className={styles.navItem} href="#como-funciona">Como funciona</a>
-            <a className={styles.navItem} href="#plano">Plano</a>
-            <Link className={styles.signIn} href="/login">Entrar <ArrowUpRight size={16} aria-hidden="true" /></Link>
+            <a className={styles.navItem} href="#plataforma">Como funciona</a>
+            <a className={styles.navItem} href="#simulador">Simulador</a>
+            <a className={styles.navItem} href="#plano">Preço</a>
+            <Link href="/login">Entrar</Link>
+            {signup && <Link className={styles.headerButton} href="/login/cadastro">Criar conta</Link>}
           </nav>
         </div>
       </header>
 
       <main id="conteudo" tabIndex={-1}>
         <section className={styles.hero} aria-labelledby="titulo">
-          <div className={styles.heroPhoto}>
-            <Image src="/landing/campo.webp" alt="" fill sizes="(max-width: 760px) 100vw, 67vw" unoptimized preload />
+          <div className={styles.photo} aria-hidden="true">
+            <Image src="/landing/campo.webp" alt="" fill sizes="(max-width: 860px) 160vw, 90vw" unoptimized preload />
+            <div className={styles.focus}><i /><i /><i /><i /></div>
           </div>
-          <div className={styles.wrap + " " + styles.heroInner}>
-            <div className={styles.heroCopy}>
-              <p className={styles.eyebrow}>Gestão para fotógrafos esportivos</p>
-              <h1 id="titulo">Você captura grandes momentos.<br /><em>Nós simplificamos o resto.</em></h1>
-              <p className={styles.heroLead}>Organize suas coberturas, crie artes para divulgar as fotos e acompanhe o lucro de cada evento.</p>
-              <div className={styles.actions}>
-                <Link className={styles.button} href="/login/cadastro">Criar conta grátis <ArrowRight size={18} aria-hidden="true" /></Link>
-                <a className={styles.heroLink} href="#plataforma">Conheça a plataforma <ArrowDown size={17} aria-hidden="true" /></a>
-              </div>
-            </div>
-            <figure className={styles.heroPreview}>
-              <ProductImage name="painel" alt="Painel do Hub com a próxima cobertura, lembretes, vencimentos e eventos próximos" priority />
-              <figcaption>Interface do Hub · Dados de demonstração</figcaption>
-            </figure>
-          </div>
-        </section>
-
-        <section className={styles.problem} id="plataforma" aria-labelledby="rotina">
-          <div className={styles.wrap + " " + styles.problemInner}>
-            <div>
-              <p className={styles.eyebrow}>A rotina fora do campo</p>
-              <h2 id="rotina">O jogo acaba.<br />O trabalho continua.</h2>
-            </div>
-            <div className={styles.problemCopy}>
-              <p>O horário do jogo está no grupo. O link da galeria, em outra conversa. E, quando as vendas entram, ainda falta juntar os gastos para descobrir quanto sobrou.</p>
-              <p>O Hub conecta essas etapas em torno de cada cobertura. Você consegue retomar o trabalho do ponto em que parou, com a agenda, os prazos e os resultados à mão.</p>
-            </div>
-          </div>
-          <nav className={styles.wrap + " " + styles.modules} aria-label="Ferramentas da plataforma">
-            {features.map(({ id, name, icon: Icon }) => <a key={id} href={"#" + id}><Icon size={19} aria-hidden="true" />{name}<ArrowUpRight size={15} aria-hidden="true" /></a>)}
-          </nav>
-        </section>
-
-        {features.map(({ id, name, heading, description: detail, items, image, alt }, index) => (
-          <section className={styles.feature + " " + (index % 2 ? styles.reverse : "")} id={id} key={id} aria-labelledby={id + "-titulo"}>
-            <div className={styles.wrap + " " + styles.featureInner}>
-              <div className={styles.featureCopy}>
-                <p className={styles.eyebrow}>{name}</p>
-                <h2 id={id + "-titulo"}>{heading}</h2>
-                <p>{detail}</p>
-                <ul className={styles.checklist}>{items.map(item => <li key={item}><Check size={18} aria-hidden="true" />{item}</li>)}</ul>
-              </div>
-              <figure className={styles.screen}>
-                <ProductImage name={image} alt={alt} />
-                <figcaption>{name} · Dados de demonstração</figcaption>
-              </figure>
-            </div>
-          </section>
-        ))}
-
-        <section className={styles.workflow} id="como-funciona" aria-labelledby="fluxo">
-          <div className={styles.wrap + " " + styles.workflowInner}>
-            <div>
-              <p className={styles.eyebrow}>Como funciona</p>
-              <h2 id="fluxo">Da descoberta ao fechamento da cobertura.</h2>
-              <p>Um fluxo de trabalho feito para quem precisa decidir o que cobrir, entregar no prazo e entender o resultado de cada evento.</p>
-              <div className={styles.workflowPhoto}><Image src="/sports-editorial.webp" alt="" fill sizes="(max-width: 760px) 90vw, 44vw" unoptimized /></div>
-            </div>
-            <ol>
-              <li><strong>Escolha a próxima cobertura</strong><p>Descubra uma competição no Radar ou cadastre um evento que já está na sua agenda.</p></li>
-              <li><strong>Organize a produção e a divulgação</strong><p>Planeje o checklist e os prazos. Prepare as artes e guarde o link da galeria no evento.</p></li>
-              <li><strong>Feche as contas do trabalho</strong><p>Registre vendas e despesas e compare o lucro com o de outras coberturas.</p></li>
-            </ol>
-          </div>
-        </section>
-
-        <section className={styles.wrap + " " + styles.plan} id="plano" aria-labelledby="plano-titulo">
-          <div>
-            <p className={styles.eyebrow}>Plano mensal</p>
-            <h2 id="plano-titulo">As ferramentas da sua cobertura, em uma assinatura.</h2>
-            <ul className={styles.planList}>{features.map(({name, icon: Icon}) => <li key={name}><Icon size={19} aria-hidden="true" />{name}</li>)}</ul>
-          </div>
-          <div className={styles.price}>
-            <p><strong>R$ 19,90</strong><span> por mês</span></p>
-            <p>{signup ? "7 dias grátis, sem cartão." : "Contratação em breve."}</p>
-            <a className={styles.button} href="#acesso">Ver opções de acesso <ArrowRight size={17} aria-hidden="true" /></a>
-          </div>
-        </section>
-
-        <section className={styles.wrap + " " + styles.faq} id="duvidas" aria-labelledby="perguntas">
-          <h2 id="perguntas">Perguntas frequentes</h2>
-          <div>{questions.map(({ title: question, answer }) => <details key={question}>
-            <summary>{question}<ChevronDown size={19} aria-hidden="true" /></summary>
-            <p>{!signup && question === "Como posso criar uma conta?" ? "O acesso está disponível por convite. Se recebeu um convite, siga o link enviado por e-mail." : answer}</p>
-          </details>)}</div>
-        </section>
-
-        <section className={styles.access} id="acesso" aria-labelledby="acesso-titulo">
           <div className={styles.wrap}>
-            <div>
-              <p className={styles.eyebrow}>Acesso à plataforma</p>
-              <h2 id="acesso-titulo">Prepare sua próxima cobertura.</h2>
-              <p>{signup ? "Crie sua conta, confirme o e-mail e experimente todas as ferramentas por 7 dias." : "Se você já recebeu seu convite, entre com sua conta para acessar o Hub."}</p>
+            <h1 id="titulo"><span>Você captura grandes momentos.</span> <span>Nós simplificamos o resto.</span></h1>
+            <p className={styles.lead}>Encontre eventos, organize suas coberturas, divulgue as fotos e veja quanto sobrou em cada uma.</p>
+            <div className={styles.actions}>
+              <Link className={styles.button} href={signup ? "/login/cadastro" : "/login"}>{signup ? "Criar conta grátis" : "Entrar no Hub"}</Link>
+              {signup && <p>7 dias com tudo liberado, sem cartão</p>}
             </div>
-            <Link className={styles.button} href="/login">Entrar na minha conta <ArrowRight size={18} aria-hidden="true" /></Link>
+          </div>
+        </section>
+
+        <section className={styles.story} id="plataforma" aria-labelledby="rotina">
+          <div className={styles.wrap}>
+            <div className={styles.intro}>
+              <h2 id="rotina"><span>O jogo acaba.</span> <span>O trabalho continua.</span></h2>
+              <p>Acompanhe uma cobertura no Hub, da descoberta do evento até o lucro no fim. Os dados são de demonstração.</p>
+            </div>
+            <Coverage />
+          </div>
+        </section>
+
+        <section className={styles.simulate} id="simulador" aria-labelledby="simulador-titulo">
+          <div className={styles.wrap}>
+            <h2 id="simulador-titulo">Quanto sobra da sua próxima cobertura?</h2>
+            <p>Mova os valores e veja. No Hub, essa conta fica salva em cada evento.</p>
+            <Simulator />
+          </div>
+        </section>
+
+        <section className={styles.plan} id="plano" aria-labelledby="plano-titulo">
+          <div className={styles.wrap}>
+            <div className={styles.price}>
+              <h2 id="plano-titulo">Um plano, todas as ferramentas</h2>
+              <p className={styles.amount}><strong>R$ 19,90</strong> por mês</p>
+              <p>{signup ? "Comece com 7 dias grátis. Não pedimos cartão." : "Contratação em breve."}</p>
+              <Link className={styles.button} href={signup ? "/login/cadastro" : "/login"}>{signup ? "Criar conta grátis" : "Entrar no Hub"}</Link>
+            </div>
+            <dl className={styles.tools}>{tools.map(({ name, text }) => <div key={name}><dt>{name}</dt><dd>{text}</dd></div>)}</dl>
+          </div>
+        </section>
+
+        <section className={styles.faq} id="duvidas" aria-labelledby="perguntas">
+          <div className={styles.wrap}>
+            <h2 id="perguntas">Perguntas frequentes</h2>
+            <div>{questions.map(({ title: question, answer }) => <details key={question}>
+              <summary>{question}<ChevronDown size={20} aria-hidden="true" /></summary>
+              <p>{!signup && question === "Como posso criar uma conta?" ? "O acesso está disponível por convite. Se recebeu um convite, siga o link enviado por e-mail." : answer}</p>
+            </details>)}</div>
+          </div>
+        </section>
+
+        <section className={styles.closing} aria-labelledby="final">
+          <Image src="/sports-editorial.webp" alt="" fill sizes="100vw" unoptimized />
+          <div className={styles.wrap}>
+            <h2 id="final">Prepare sua próxima cobertura</h2>
+            <Link className={styles.button} href={signup ? "/login/cadastro" : "/login"}>{signup ? "Criar conta grátis" : "Entrar no Hub"}</Link>
           </div>
         </section>
       </main>
 
       <footer className={styles.footer}>
         <div className={styles.wrap}>
-          <div><Wordmark /><p>Gestão de coberturas para fotógrafos esportivos.</p></div>
-          <nav aria-label="Produto"><strong>Produto</strong><a href="#plataforma">Ferramentas</a><a href="#como-funciona">Como funciona</a><a href="#plano">Plano mensal</a></nav>
-          <nav aria-label="Conta"><strong>Conta e ajuda</strong><Link href="/login">Acessar o Hub</Link><Link href="/login/recuperar">Recuperar senha</Link><a href="#duvidas">Perguntas frequentes</a><Link href="/termos-de-uso">Termos de Uso</Link><Link href="/politica-de-privacidade">Política de Privacidade</Link></nav>
-          <p className={styles.copyright}>© {new Date().getUTCFullYear()} Fotógrafo Esportivo Hub</p>
+          <div><Wordmark /><p>© {new Date().getUTCFullYear()} Fotógrafo Esportivo Hub</p></div>
+          <nav aria-label="Rodapé"><Link href="/login">Entrar</Link><Link href="/login/recuperar">Recuperar senha</Link><Link href="/termos-de-uso">Termos de uso</Link><Link href="/politica-de-privacidade">Política de privacidade</Link></nav>
         </div>
       </footer>
     </div>
