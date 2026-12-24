@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ChevronDown } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import { Brand } from "@/components/brand";
+import { ArtWall } from "@/modules/landing/art-wall";
 import { Coverage } from "@/modules/landing/coverage";
 import { Simulator } from "@/modules/landing/simulator";
+import { landingTools } from "@/modules/landing/tools";
 import "@fontsource/barlow-condensed/latin-700.css";
 import styles from "./landing.module.css";
 import { commercialSignup } from "@/modules/billing/config";
@@ -21,14 +23,13 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title, description, images: ["/landing/campo.webp"] },
 };
 
-const tools = [
-  { name: "Radar de Eventos", text: "Eventos esportivos anunciados perto de você" },
-  { name: "Calendário", text: "Coberturas, tarefas, prazos e links das galerias" },
-  { name: "Editor de Artes", text: "30 modelos para divulgar suas fotos" },
-  { name: "Financeiro", text: "Receitas, despesas e lucro por evento" },
-  { name: "Calculadora", text: "Estimativa de lucro antes de aceitar a cobertura" },
-  { name: "Análise de Eventos", text: "Quais coberturas renderam mais" },
-  { name: "Comparador", text: "Dois eventos lado a lado antes de decidir" },
+const extras = [
+  "Relatórios em PDF, Excel e CSV",
+  "Importação das vendas do Fotto",
+  "Uso no celular, no tablet e no computador",
+  "Tema claro e escuro",
+  "Seus registros visíveis só na sua conta",
+  "Cancelamento pelo perfil, sem fidelidade",
 ];
 
 const questions = [
@@ -54,7 +55,7 @@ export default function Home() {
         <div className={styles.wrap}>
           <Wordmark />
           <nav className={styles.nav} aria-label="Navegação principal">
-            <a className={styles.navItem} href="#plataforma">Como funciona</a>
+            <a className={styles.navItem} href="#plataforma">Ferramentas</a>
             <a className={styles.navItem} href="#simulador">Simulador</a>
             <a className={styles.navItem} href="#plano">Preço</a>
             <Link href="/login">Entrar</Link>
@@ -76,6 +77,7 @@ export default function Home() {
               <Link className={styles.button} href={signup ? "/login/cadastro" : "/login"}>{signup ? "Criar conta grátis" : "Entrar no Hub"}</Link>
               {signup && <p>7 dias com tudo liberado, sem cartão</p>}
             </div>
+            <ul className={styles.dock}>{landingTools.map(({ id, name, icon: Icon }) => <li key={id}><a href={"#" + id}><Icon size={20} aria-hidden="true" />{name}</a></li>)}</ul>
           </div>
         </section>
 
@@ -83,10 +85,18 @@ export default function Home() {
           <div className={styles.wrap}>
             <div className={styles.intro}>
               <h2 id="rotina"><span>O jogo acaba.</span> <span>O trabalho continua.</span></h2>
-              <p>Acompanhe uma cobertura no Hub, da descoberta do evento até o lucro no fim. Os dados são de demonstração.</p>
+              <p>Sete ferramentas acompanham a mesma cobertura, da descoberta do evento até a decisão de voltar. Os dados são de demonstração.</p>
             </div>
             <Coverage />
           </div>
+        </section>
+
+        <section className={styles.arts} aria-labelledby="modelos">
+          <div className={styles.wrap}>
+            <h2 id="modelos">30 modelos esperando a sua foto</h2>
+            <p>Todas estas artes saíram do Editor. Troque a foto, o texto e as cores.</p>
+          </div>
+          <ArtWall />
         </section>
 
         <section className={styles.simulate} id="simulador" aria-labelledby="simulador-titulo">
@@ -100,12 +110,12 @@ export default function Home() {
         <section className={styles.plan} id="plano" aria-labelledby="plano-titulo">
           <div className={styles.wrap}>
             <div className={styles.price}>
-              <h2 id="plano-titulo">Um plano, todas as ferramentas</h2>
+              <h2 id="plano-titulo">Um plano, as sete ferramentas</h2>
               <p className={styles.amount}><strong>R$ 19,90</strong> por mês</p>
               <p>{signup ? "Comece com 7 dias grátis. Não pedimos cartão." : "Contratação em breve."}</p>
               <Link className={styles.button} href={signup ? "/login/cadastro" : "/login"}>{signup ? "Criar conta grátis" : "Entrar no Hub"}</Link>
             </div>
-            <dl className={styles.tools}>{tools.map(({ name, text }) => <div key={name}><dt>{name}</dt><dd>{text}</dd></div>)}</dl>
+            <ul className={styles.extras}>{extras.map(item => <li key={item}><Check size={20} aria-hidden="true" />{item}</li>)}</ul>
           </div>
         </section>
 
