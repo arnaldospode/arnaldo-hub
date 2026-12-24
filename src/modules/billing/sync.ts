@@ -42,7 +42,9 @@ export async function syncSubscription(userId: string) {
     const observedAt = new Date().toISOString();
     const query = open.data.provider_subscription ? "subscription=" + encodeURIComponent(open.data.provider_subscription)
       : "checkoutSession=" + encodeURIComponent(open.data.checkout_id);
-    const list = await asaas("/payments?limit=100&" + query, z.object({ data: z.array(paymentSchema) }));
+    const raw = await asaas("/payments?limit=100&" + query, z.object({ data: z.array(z.record(z.string(), z.unknown())) }));
+    console.info("DIAG", JSON.stringify({ total: raw.data.length, itens: raw.data.map(item => ({ sessao: item.checkoutSession === open.data?.checkout_id ? "igual" : typeof item.checkoutSession, assinatura: !!item.subscription, tipo: item.billingType, status: item.status, valor: item.value, erro: paymentSchema.safeParse(item).error?.issues.map(i => i.path.join(".") + ":" + i.code) })) }));
+    const list = { data: z.array(paymentSchema).parse(raw.data) };
     let changed = false;
     for (const item of list.data) {
       const matches = open.data.provider_subscription ? item.subscription === open.data.provider_subscription : item.checkoutSession === open.data.checkout_id;
@@ -51,8 +53,8 @@ export async function syncSubscription(userId: string) {
       if (await storePayment(db, `consulta:${item.id}:${item.status}`, item, observedAt)) changed = true;
     }
     return changed;
-  } catch {
-    console.error("Falha ao consultar o pagamento no Asaas.");
+  } catch (error) {
+    console.error("Falha ao consultar o pagamento no Asaas.", error instanceof Error ? error.message.slice(0, 300) : (error as { code?: string })?.code);
     return false;
   }
 }
