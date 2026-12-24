@@ -1,20 +1,13 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
-import { parseDate } from "@/modules/calendar/dates";
-import { asaas, billingDB, gateway, receiptUrl } from "@/modules/billing/server";
+import { asaas, billingDB, gateway } from "@/modules/billing/server";
+import { paymentSchema, storePayment } from "@/modules/billing/sync";
 
 const id = (prefix: string) => z.string().max(100).regex(new RegExp("^"+prefix+"_[a-zA-Z0-9_-]+$"));
-const date = z.string().refine(value=>parseDate(value)!==null);
 const event = z.object({
   id:z.string().min(1).max(150), event:z.string().max(100),
   payment:z.object({id:id("pay")}).optional(),
   checkout:z.object({id:z.uuid()}).optional(),
-});
-const payment = z.object({
-  id:id("pay"), subscription:id("sub").nullish(), checkoutSession:z.uuid().nullish(),
-  billingType:z.string(), status:z.string().max(50), value:z.number().positive().max(1000000),
-  netValue:z.number().nonnegative().max(1000000).nullish(),
-  dueDate:date, paymentDate:date.nullish(), transactionReceiptUrl:z.string().nullish(),
 });
 
 function digest(value: string) {
@@ -59,21 +52,11 @@ export async function POST(request: Request) {
       if (result.error) throw result.error;
     } else if (notice.event.startsWith("PAYMENT_") && notice.payment) {
       const observedAt = new Date().toISOString();
-      const canonical = await asaas("/payments/"+notice.payment.id,payment);
-      if (canonical.id!==notice.payment.id) throw new Error("Identificador divergente");
-      if (canonical.subscription && canonical.billingType==="CREDIT_CARD") {
-        const result = await db.rpc("billing_sync_payment",{
-          event_key:notice.id, checkout_key:canonical.checkoutSession??null,subscription_key:canonical.subscription,
-          payment:{
-            provider_id:canonical.id,amount_cents:Math.round(canonical.value*100),
-            net_cents:canonical.netValue==null?null:Math.round(canonical.netValue*100),
-            status:notice.event==="PAYMENT_CREDIT_CARD_CAPTURE_REFUSED" && canonical.status==="PENDING"?"REFUSED":canonical.status,
-            due_date:canonical.dueDate,paid_at:canonical.paymentDate??null,
-            receipt_url:receiptUrl(canonical.transactionReceiptUrl),updated_at:observedAt,
-          },
-        });
-        if (result.error || (!result.data && canonical.checkoutSession)) throw new Error("Vínculo da cobrança pendente");
-      }
+      const canonical = await asaas("/payments/" + notice.payment.id, paymentSchema);
+      if (canonical.id !== notice.payment.id) throw new Error("Identificador divergente");
+      const refused = notice.event === "PAYMENT_CREDIT_CARD_CAPTURE_REFUSED" && canonical.status === "PENDING";
+      const stored = await storePayment(db, notice.id, canonical, observedAt, refused ? "REFUSED" : canonical.status);
+      if (stored === false && canonical.checkoutSession) throw new Error("Vínculo da cobrança pendente");
     }
   } catch {
     console.error("Falha na sincronização do Asaas.");
