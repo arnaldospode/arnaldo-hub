@@ -133,3 +133,21 @@ test("Financeiro e Análise conciliam bruto, comissões e receita sem evento", (
   assert.deepEqual([report.gross, report.fees, report.revenue], [145450, 10000, 135450]);
   assert.equal(finance.revenue - finance.unlinked, report.revenue);
 });
+
+const { cashBalance, paidIndex, paymentFromRow, paymentTarget, remaining, statusLabel } = await import("../src/modules/finance/model.ts");
+test("venda do Calendário entra no saldo só depois da baixa", () => {
+  const id = "00000000-0000-0000-0000-0000000000a1:earnings";
+  const sale = { id, kind: "receita", state: "pendente", gross: 80000, fee: 10000, competence: today, due: today,
+    event_id: id.split(":")[0], account_id: null, calendar_field: "earnings" };
+  const target = paymentTarget(id);
+  assert.deepEqual(target, { entry_id: null, event_id: id.split(":")[0], calendar_field: "earnings" });
+  assert.equal(paymentTarget("e:extra:3").calendar_field, "extra:3");
+  assert.equal(paymentTarget("e").entry_id, "e");
+  assert.equal(cashBalance([], [sale], [], today), 0);
+  assert.equal(remaining(sale, []), 70000);
+  assert.equal(statusLabel(sale, [], today), "A receber");
+  const payments = [paymentFromRow({ id: "p", ...target, account_id: null, amount: 70000, paid_on: today })];
+  assert.equal(payments[0].entry_id, id);
+  assert.equal(cashBalance([], [sale], payments, today), 70000);
+  assert.equal(statusLabel(sale, paidIndex(payments).get(id), today), "Recebido");
+});

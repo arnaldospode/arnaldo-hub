@@ -158,6 +158,6 @@ function PlatformSummary({data,range,regime}:{data:FinancialData;range:Range;reg
 }
 
 function remainingFor(entry:FinancialData["entries"][number],data:FinancialData,until:string){
-  if(entry.calendar_field||entry.state==="cancelado")return 0;
+  if(entry.state==="cancelado")return 0;
   return Math.max(0,net(entry)-data.payments.filter(payment=>payment.entry_id===entry.id&&payment.paid_on<=until).reduce((sum,payment)=>sum+payment.amount,0));
 }

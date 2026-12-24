@@ -7,7 +7,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { createSupabase } from "@/lib/supabase/server";
 import { parseDate } from "@/modules/calendar/dates";
-import { goalKinds, kinds, pricingFields, recurrenceKinds, schedule } from "./model";
+import { goalKinds, kinds, paymentTarget, pricingFields, recurrenceKinds, schedule } from "./model";
 
 const route="/ferramentas/financeiro";
 const bucket="finance-receipts";
@@ -85,19 +85,19 @@ export async function editCalendarAmount(raw:unknown):Promise<Result>{
   if(!parsed.success)return invalid;
   const db=await createSupabase();
   const {data,error}=await db.rpc("finance_edit_calendar",parsed.data);
-  if(error||!data)return {error:"Revise os valores. O evento pode ter sido alterado em outra sessão."};
+  if(error||!data)return {error:"Revise os valores. O evento pode ter sido alterado em outra sessão ou ter baixas que precisam ser estornadas antes."};
   refresh();return {ok:true};
 }
 
 export async function savePayment(raw:unknown):Promise<Result>{
   const user=await requireUser();
-  const parsed=z.object({id:uid,entry_id:uid,account_id:optionalId,amount:cents.positive(),paid_on:date}).safeParse(raw);
+  const parsed=z.object({id:uid,entry_id:uid.or(z.string().regex(/^[0-9a-f-]{36}:(earnings|fuel|food|lodging|extra:\d{1,2})$/)),account_id:optionalId,amount:cents.positive(),paid_on:date}).safeParse(raw);
   if(!parsed.success)return invalid;
   const db=await createSupabase();
   if(parsed.data.paid_on>calendarToday())return {error:"Informe uma data de pagamento ou recebimento até hoje."};
   const {data:existing}=await db.from("finance_payments").select("id").eq("user_id",user.id).eq("id",parsed.data.id).maybeSingle();
   if(existing)return {ok:true};
-  const {error}=await db.from("finance_payments").insert({...parsed.data,user_id:user.id});
+  const {error}=await db.from("finance_payments").insert({...parsed.data,...paymentTarget(parsed.data.entry_id),user_id:user.id});
   if(error&&error.code!=="23505")return {error:"Não foi possível registrar. Confira se o valor supera o saldo pendente."};
   refresh();return {ok:true};
 }

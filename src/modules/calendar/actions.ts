@@ -81,6 +81,7 @@ export async function saveEvent(form: FormData): Promise<Result> {
     ? supabase.from("calendar_events").update(fields).eq("id", id).eq("user_id", user.id)
     : supabase.from("calendar_events").insert({ ...fields, user_id: user.id });
   const { error } = await operation.select("id").single();
+  if (error?.code === "P0409") return { ok: false, error: "Este evento tem valores já recebidos ou pagos. Estorne a baixa no Financeiro antes de alterar esses valores." };
   if (error) return { ok: false, error: "Não foi possível salvar o evento. Tente novamente." };
   revalidatePath(path);
   revalidatePath("/painel");

@@ -31,7 +31,6 @@ export function Overview({ data, range, regime, detail, ledger, due }: {
   const recent = data.entries.filter(entry => inRange(entry.competence, range))
     .sort((a, b) => b.competence.localeCompare(a.competence) || b.due.localeCompare(a.due)).slice(0, 5);
   const breakdown = revenueBreakdown(metrics.rows);
-  const fromCalendar = regime === "competencia" && metrics.rows.some(row => row.entry.calendar_field);
   const stats = [
     { label: "Receitas líquidas", value: metrics.revenue, Icon: ArrowDownLeft, notes: [
       breakdown.fees > 0 && `Bruto ${money(breakdown.gross)} − comissões ${money(breakdown.fees)}`,
@@ -40,7 +39,7 @@ export function Overview({ data, range, regime, detail, ledger, due }: {
     { label: "Despesas", value: metrics.expenses, Icon: ArrowUpRight },
     { label: "Lucro líquido", value: metrics.profit, Icon: TrendingUp },
     { label: "Saldo disponível", value: metrics.balance, Icon: Wallet, notes: [
-      fromCalendar && "Considera só valores com baixa. Os lançados no Calendário não entram.",
+      metrics.receivable > 0 && `${money(metrics.receivable)} a receber. Marque como recebido para entrar no saldo.`,
     ] },
   ];
   const values = groups.flatMap(row => series.map(item => row[item.key]));

@@ -5,6 +5,7 @@ import { chartRange, firstFinanceDate, type DailyBalance } from "./monthly-finan
 
 type DB = Awaited<ReturnType<typeof createSupabase>>;
 type LedgerRow = { competence: string; kind: "receita" | "despesa"; gross: number; fee: number };
+type CalendarPaymentRow = { paid_on: string; amount: number; calendar_field: string };
 type PaymentRow = { paid_on: string; amount: number; finance_entries: { kind: "receita" | "despesa" } };
 
 async function collectBalances<T>(
@@ -29,7 +30,7 @@ async function collectBalances<T>(
 
 export async function dashboardFinance(db: DB, userId: string, today: string) {
   const startDate = firstFinanceDate(today);
-  const [competencia, caixa] = await Promise.all([
+  const [competencia, entries, calendar] = await Promise.all([
     collectBalances(
       (from, to) => db.from("finance_ledger").select("competence,kind,gross,fee")
         .eq("user_id", userId).in("kind", ["receita", "despesa"]).eq("state", "pendente")
@@ -45,6 +46,15 @@ export async function dashboardFinance(db: DB, userId: string, today: string) {
         .order("paid_on").order("id").range(from, to).returns<PaymentRow[]>(),
       row => ({ date: row.paid_on, kind: row.finance_entries.kind, amount: row.amount }),
     ),
+    collectBalances(
+      (from, to) => db.from("finance_payments").select("paid_on,amount,calendar_field")
+        .eq("user_id", userId).not("event_id", "is", null)
+        .gte("paid_on", startDate).lte("paid_on", today)
+        .order("paid_on").order("id").range(from, to).returns<CalendarPaymentRow[]>(),
+      row => ({ date: row.paid_on, kind: row.calendar_field === "earnings" ? "receita" : "despesa", amount: row.amount }),
+    ),
   ]);
+  // Rows of the same day are summed by financeSeries.
+  const caixa = entries && calendar ? [...entries, ...calendar] : null;
   return { competencia, caixa } satisfies Record<Regime, DailyBalance[] | null>;
 }

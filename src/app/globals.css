@@ -206,6 +206,7 @@ a, button, input { -webkit-tap-highlight-color: transparent; }
   .tool-card { transition: none; }
 }
 
+.auth-link:has(+ .auth-link) { margin-right: 18px; }
 .auth-link { display: inline-block; margin-top: 18px; color: var(--accent); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
 
 :where(.cal-panel,.fin-card,.radar-panel,.studio-top,.studio-grid > *) { box-shadow: var(--shadow-card); }

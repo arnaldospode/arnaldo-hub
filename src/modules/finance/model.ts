@@ -80,6 +80,14 @@ export function schedule(first:string, recurrence:Recurrence,count:number,amount
   }));
 }
 
+// Payments of amounts typed in the Calendar use the ledger id "<event>:<field>".
+export type PaymentRow=Omit<Payment,"entry_id">&{entry_id:string|null;event_id:string|null;calendar_field:string|null};
+export const paymentFromRow=({event_id,calendar_field,...row}:PaymentRow):Payment=>({...row,entry_id:row.entry_id??`${event_id}:${calendar_field}`});
+export function paymentTarget(entryId:string){
+  const [id,...field]=entryId.split(":");
+  return field.length?{entry_id:null,event_id:id,calendar_field:field.join(":")}:{entry_id:id,event_id:null,calendar_field:null};
+}
+
 export function paidIndex(payments:Payment[]){
   const index=new Map<string,Payment[]>();
   for(const p of payments){const group=index.get(p.entry_id)??[];group.push(p);index.set(p.entry_id,group);}
@@ -89,15 +97,15 @@ export function settled(entry:Entry,payments:Payment[]){
   return payments.reduce((sum,p)=>sum+p.amount,0);
 }
 export function remaining(entry:Entry,payments:Payment[]){
-  return entry.state==="cancelado"||entry.kind==="transferencia"||entry.calendar_field ? 0:Math.max(0,net(entry)-settled(entry,payments));
+  return entry.state==="cancelado"||entry.kind==="transferencia" ? 0:Math.max(0,net(entry)-settled(entry,payments));
 }
 export function statusLabel(entry:Entry,payments:Payment[],today:string){
-  if(entry.calendar_field)return "Do Calendário";
   if(entry.state==="cancelado")return "Cancelado";
   if(entry.kind==="transferencia")return entry.due<=today?"Transferido":"Previsto";
   const paid=settled(entry,payments);
   if(remaining(entry,payments)===0)return entry.kind==="receita"?"Recebido":"Pago";
   if(paid>0)return entry.kind==="receita"?"Parcialmente recebido":"Parcialmente pago";
+  if(entry.calendar_field)return entry.kind==="receita"?"A receber":"A pagar";
   return entry.due<today?"Atrasado":entry.state==="previsto"?"Previsto":"Pendente";
 }
 
@@ -110,7 +118,6 @@ export function movements(entries:Entry[],payments:Payment[],regime:Regime):Move
       if(entry.state==="previsto")return [];
       return [{entry,date:entry.competence,gross:entry.gross,fee:entry.fee,value:net(entry),account:entry.account_id}];
     }
-    // Calendar totals are accrual amounts and have no confirmed cash date.
     let cumulative=0, allocatedFee=0;
     return [...(index.get(entry.id)??[])].sort((a,b)=>a.paid_on.localeCompare(b.paid_on)||a.id.localeCompare(b.id)).map(payment=>{
       cumulative+=payment.amount;
