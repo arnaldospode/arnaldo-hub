@@ -44,6 +44,14 @@ export async function syncSubscription(userId: string) {
       : "checkoutSession=" + encodeURIComponent(open.data.checkout_id);
     const raw = await asaas("/payments?limit=100&" + query, z.object({ data: z.array(z.record(z.string(), z.unknown())) }));
     console.info("DIAG", JSON.stringify({ total: raw.data.length, itens: raw.data.map(item => ({ sessao: item.checkoutSession === open.data?.checkout_id ? "igual" : typeof item.checkoutSession, assinatura: !!item.subscription, tipo: item.billingType, status: item.status, valor: item.value, erro: paymentSchema.safeParse(item).error?.issues.map(i => i.path.join(".") + ":" + i.code) })) }));
+    if (!raw.data.length) {
+      const any = z.object({ data: z.array(z.record(z.string(), z.unknown())) });
+      const day = open.data.created_at.slice(0, 10);
+      const recent = await asaas("/payments?limit=20&billingType=CREDIT_CARD&" + encodeURIComponent("dateCreated[ge]") + "=" + day, any);
+      const subs = await asaas("/subscriptions?limit=5", any);
+      const show = (item: Record<string, unknown>) => Object.fromEntries(Object.entries(item).filter(([key]) => /session|checkout|external|subscription|status|billingType|^value|dateCreated|dueDate|^object$/i.test(key)));
+      console.info("DIAG2", JSON.stringify({ pag: recent.data.map(show), ass: subs.data.map(show), esperado: open.data.checkout_id }));
+    }
     const list = { data: z.array(paymentSchema).parse(raw.data) };
     let changed = false;
     for (const item of list.data) {
