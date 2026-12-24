@@ -1,7 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { parseDate } from "@/modules/calendar/dates";
-import { asaas, billingDB, receiptUrl } from "@/modules/billing/server";
+import { asaas, billingDB, gateway, receiptUrl } from "@/modules/billing/server";
 
 const id = (prefix: string) => z.string().max(100).regex(new RegExp("^"+prefix+"_[a-zA-Z0-9_-]+$"));
 const date = z.string().refine(value=>parseDate(value)!==null);
@@ -45,8 +45,8 @@ async function readEvent(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const token = process.env.ASAAS_SANDBOX_WEBHOOK_TOKEN;
-  if (process.env.BILLING_SANDBOX_ENABLED!=="true" || !token || token.length<32) return new Response(null,{status:503});
+  const token = gateway()?.token;
+  if (!token) return new Response(null,{status:503});
   const received = request.headers.get("asaas-access-token");
   if (!received || !timingSafeEqual(digest(token),digest(received))) return new Response(null,{status:401});
   const notice = await readEvent(request);
@@ -58,6 +58,7 @@ export async function POST(request: Request) {
         .eq("checkout_id",notice.checkout.id).is("provider_subscription",null).is("cancelled_at",null);
       if (result.error) throw result.error;
     } else if (notice.event.startsWith("PAYMENT_") && notice.payment) {
+      const observedAt = new Date().toISOString();
       const canonical = await asaas("/payments/"+notice.payment.id,payment);
       if (canonical.id!==notice.payment.id) throw new Error("Identificador divergente");
       if (canonical.subscription && canonical.billingType==="CREDIT_CARD") {
@@ -68,14 +69,14 @@ export async function POST(request: Request) {
             net_cents:canonical.netValue==null?null:Math.round(canonical.netValue*100),
             status:notice.event==="PAYMENT_CREDIT_CARD_CAPTURE_REFUSED" && canonical.status==="PENDING"?"REFUSED":canonical.status,
             due_date:canonical.dueDate,paid_at:canonical.paymentDate??null,
-            receipt_url:receiptUrl(canonical.transactionReceiptUrl),updated_at:new Date().toISOString(),
+            receipt_url:receiptUrl(canonical.transactionReceiptUrl),updated_at:observedAt,
           },
         });
         if (result.error || (!result.data && canonical.checkoutSession)) throw new Error("Vínculo da cobrança pendente");
       }
     }
   } catch {
-    console.error("Falha na sincronização do Asaas Sandbox.");
+    console.error("Falha na sincronização do Asaas.");
     return new Response(null,{status:503});
   }
   return new Response(null,{status:204});

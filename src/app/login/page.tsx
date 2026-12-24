@@ -5,15 +5,14 @@ import { redirect } from "next/navigation";
 import { Brand } from "@/components/brand";
 import { HubArt } from "@/components/hub-art";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { getUser } from "@/lib/auth";
+import { getAccount } from "@/lib/auth";
 import { LoginForm } from "./login-form";
-import { loginSandbox } from "./sandbox-diagnostics";
 
 export const metadata: Metadata = { title: "Entrar", alternates: { canonical: "/login" } };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ senha?: string }> }) {
-  const sandbox = loginSandbox();
-  if ((!sandbox || (sandbox.configured && !sandbox.productionTarget)) && await getUser()) redirect("/painel");
+  const account = await getAccount();
+  if (account) redirect(account.state.access ? "/painel" : "/assinatura");
 
   const { senha } = await searchParams;
 
@@ -24,10 +23,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <div className="login-content">
           <span className="section-icon"><LockKeyhole size={22} /></span>
           <h1>Bem-vindo de volta.</h1>
-          <p>Entre com seu e-mail e senha para acessar o Arnaldo Hub.</p>
+          <p>Entre com seu e-mail e senha para acessar o Fotógrafo Esportivo Hub.</p>
           {senha === "alterada" && <p role="status">Senha salva. Entre com sua nova senha.</p>}
-          {sandbox && <p>Prévia Asaas Sandbox{sandbox.revision && ` · versão ${sandbox.revision}`}{sandbox.project && ` · ${sandbox.project}`}</p>}
           <LoginForm />
+          <Link className="auth-link" href="/login/cadastro">Criar conta grátis</Link>
           <Link className="auth-link" href="/login/recuperar">Esqueci minha senha</Link>
         </div>
         <footer className="login-footer"><LockKeyhole size={14} /> Acesso privado</footer>

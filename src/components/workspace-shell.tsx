@@ -32,7 +32,7 @@ export function WorkspaceShell({ email, name, avatar, children }: { email: strin
   function navigation() {
     return (
       <>
-        <Link className="sidebar-brand" href={dashboard.href} aria-label="Arnaldo Hub — visão geral"><Brand /></Link>
+        <Link className="sidebar-brand" href={dashboard.href} aria-label="Fotógrafo Esportivo Hub — visão geral"><Brand /></Link>
         <nav aria-label="Navegação principal" className="workspace-nav">
           <p className="nav-heading">Ferramentas</p>
           {modules.map(({ title, href, icon: Icon }) => (
@@ -79,7 +79,7 @@ export function WorkspaceShell({ email, name, avatar, children }: { email: strin
   return (
     <div className={collapsed ? "workspace is-collapsed" : "workspace"}>
       <aside className="desktop-sidebar" id="desktop-sidebar">{navigation()}</aside>
-      <dialog className="mobile-sidebar" ref={mobileMenu} aria-label="Menu do Arnaldo Hub" onClick={(event) => {
+      <dialog className="mobile-sidebar" ref={mobileMenu} aria-label="Menu do Fotógrafo Esportivo Hub" onClick={(event) => {
         if (event.target === event.currentTarget) mobileMenu.current?.close();
       }}>
         <div className="mobile-sidebar-body" onClick={event => {

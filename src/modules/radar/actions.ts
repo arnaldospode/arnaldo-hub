@@ -3,8 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
+import { calendarToday } from "@/modules/calendar/dates";
+import { discoverRegion } from "./discovery";
 import { createSupabase } from "@/lib/supabase/server";
-import { dateField, modalities, settingsFields, states, timeField, urlField, type RadarEvent } from "./model";
+import { dateField, modalities, point, settingsFields, states, timeField, urlField, type RadarEvent } from "./model";
 
 const path="/ferramentas/radar";
 const calendar="/ferramentas/calendario";
@@ -15,6 +17,29 @@ const invalid={error:"Revise as informações e tente novamente."};
 const failed={error:"Não foi possível salvar. Tente novamente."};
 const suggestion=z.object({title:required(160),sport:z.enum(modalities),event_date:dateField,city:required(110),state:z.string().refine(value=>states.includes(value)),organizer:line(160),source_url:urlField,notes:line(2000)});
 const fields=z.object({title:required(160),sport:required(120),event_date:dateField,event_time:timeField.or(z.literal("")),city:required(120),venue:line(160),notes:line(3000)});
+export async function searchNearbyRadar(raw: unknown) {
+  await requireUser();
+  const origin = point.safeParse(raw);
+  if (!origin.success) return { error: "Informe uma localização válida para buscar." };
+  try {
+    const result = await discoverRegion(origin.data, calendarToday());
+    if (!result.covered) return { message: "A busca ao vivo ainda não tem fontes cadastradas para esta região. Os eventos já no catálogo continuam disponíveis.", events: [] };
+    if (!result.available) return { error: "As fontes desta região estão indisponíveis agora. Tente novamente mais tarde." };
+    if (result.catalogUpdated) {
+      revalidatePath(path);
+      revalidatePath("/painel");
+    }
+    const count = result.events.length;
+    return {
+      message: count ? `${count} ${count === 1 ? "evento verificado encontrado" : "eventos verificados encontrados"} nas fontes consultadas.` :
+        "Nenhum novo resultado com localização confirmada em até 100 km nas fontes consultadas. Veja abaixo os eventos já no catálogo.",
+      events: result.events,
+    };
+  } catch {
+    return { error: "Não foi possível pesquisar as fontes desta região. Tente novamente mais tarde." };
+  }
+}
+
 export async function favoriteEvent(id:string,on:boolean){
   const user=await requireUser();
   if(!uid.safeParse(id).success||typeof on!=="boolean")return invalid;
@@ -33,6 +58,7 @@ export async function saveRadarSettings(raw:unknown){
   const {error}=await db.from("radar_profiles").upsert({user_id:user.id,settings:settings.data});
   if(error)return failed;
   revalidatePath(path);
+  revalidatePath("/painel");
   return {message:"Preferências salvas."};
 }
 export async function submitRadar(form:FormData,eventId?:string){
@@ -60,6 +86,7 @@ export async function importRadar(id:string,form:FormData){
   if(error||typeof data!=="string")return {error:"Não foi possível importar. Confira se o anúncio continua disponível."};
   const location=await db.from("calendar_events").select("event_date").eq("id",data).single();
   revalidatePath(calendar);
+  revalidatePath("/painel");
   return {message:"Compromisso disponível no Calendário.",href:calendar+"?data="+(location.data?.event_date??draft.data.event_date)+"&evento="+data+"&aba=geral"};
 }
 

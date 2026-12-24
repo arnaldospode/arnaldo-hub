@@ -49,3 +49,13 @@
 .radar-page .radar-primary:hover { background: var(--primary-hover); }
 .radar-feedback[role=status] { background: var(--success-soft); color: var(--success-ink); }
 .radar-page :is(label,dt) { color: var(--muted-strong); }
+
+.radar-preference summary { cursor: pointer; font-weight: 650; padding-block: 8px; }
+.radar-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 4px 12px; margin-top: 8px; }
+.radar-options label { display: flex; flex-direction: row; align-items: center; gap: 8px; min-height: 36px; }
+
+.radar-source-results { display: grid; gap: 6px; margin-top: 12px; }
+.radar-source-results h3 { font-weight: 700; font-size: .87rem; }
+.radar-source-results li { display: grid; gap: 2px; padding-block: 7px; border-top: 1px solid var(--line); }
+.radar-source-results a { display: inline-flex; align-items: center; gap: 5px; width: fit-content; font-weight: 650; color: var(--accent); }
+.radar-source-results small { color: var(--muted-strong); }

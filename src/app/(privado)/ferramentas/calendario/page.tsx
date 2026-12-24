@@ -10,7 +10,7 @@ import "./calendar.css";
 
 export const metadata: Metadata = { title: "Calendário" };
 
-export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ data?: string; visao?: string; evento?: string; aba?: string }> }) {
+export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ data?: string; visao?: string; evento?: string; aba?: string; novo?: string }> }) {
   const user = await requireUser();
   const params = await searchParams;
   const today = calendarToday();
@@ -39,7 +39,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
     if (result.data.length < batchSize) break;
   }
   const amounts = await linked;
-  for (const event of events) event.linkedFinance = amounts.get(event.id);
+  for (const event of events) event.linkedFinance = amounts ? amounts.get(event.id) : null;
   const initialEvent = events.find(event => event.id === params.evento);
-  return <Calendar key={initialEvent?.id ?? "calendario"} initialEvent={error ? undefined : initialEvent} initialSection={params.aba === "geral" ? 0 : 1} selected={dateKey(selected)} view={view} today={today} clock={localClock()} events={error ? [] : events} loadError={error} />;
+  return <Calendar key={initialEvent?.id ?? (params.novo === "1" ? "novo-" + dateKey(selected) : "calendario")} initialNew={!error && params.novo === "1"} initialEvent={error ? undefined : initialEvent} initialSection={params.aba === "geral" ? 0 : params.aba === "lembretes" ? 4 : params.aba === "checklist" ? 2 : 1} selected={dateKey(selected)} view={view} today={today} clock={localClock()} events={error ? [] : events} loadError={error} />;
 }

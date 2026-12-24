@@ -4,13 +4,24 @@ import Link from "next/link";
 import { useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { CalendarPlus, ExternalLink, Heart, LocateFixed, Radar as RadarIcon, Search, X } from "lucide-react";
 import { prettyDate } from "@/modules/calendar/dates";
-import { favoriteEvent, importRadar, publishRadar, saveRadarSettings, submitRadar } from "./actions";
+import { favoriteEvent, importRadar, publishRadar, saveRadarSettings, searchNearbyRadar, submitRadar } from "./actions";
 import { confidence, defaultFilters, modalities, orderNames, regions, safeUrl, selectEvents, states, suggestEvents, suggestionRadius, type Filters, type RadarEvent, type Settings, type Submission } from "./model";
 
 const tabs=["Explorar eventos","Eventos sugeridos","Eventos favoritos","Histórico"] as const;
 const flags={recent:"Recém-anunciados",favorite:"Favoritos",official:"Confirmados por fonte oficial",open:"Inscrições abertas",contact:"Com contato",participants:"Com estimativa de participantes"} as const;
 const missing="Não informado";
 const date=(value:string)=>prettyDate(value,{dateStyle:"medium"});
+
+function EventSourceLink({ sourceUrl }: { sourceUrl: string }) {
+  const href = safeUrl(sourceUrl);
+  if (!href) return null;
+
+  return (
+    <a href={href} target="_blank" rel="noreferrer">
+      <ExternalLink size={16} aria-hidden="true" /> Ver fonte do evento
+    </a>
+  );
+}
 
 function Popup({title,children,close}:{title:string;children:ReactNode;close:()=>void}){
   const dialog=useRef<HTMLDialogElement>(null);
@@ -25,6 +36,7 @@ function LocationFields({current,onSave}:{current:Settings;onSave:(draft:Setting
   const [name,setName]=useState(current.location);
   const [lat,setLat]=useState(current.origin?.lat.toString()??"");
   const [lng,setLng]=useState(current.origin?.lng.toString()??"");
+  const [sports,setSports]=useState(current.sports);
   const [error,setError]=useState("");
   const [locating,setLocating]=useState(false);
   const locate=()=>{
@@ -39,11 +51,21 @@ function LocationFields({current,onSave}:{current:Settings;onSave:(draft:Setting
     const both=Boolean(lat.trim()&&lng.trim());
     const a=Number(lat.replace(",",".")),b=Number(lng.replace(",","."));
     if((!both&&(lat.trim()||lng.trim()))||!Number.isFinite(a)||!Number.isFinite(b)||Math.abs(a)>90||Math.abs(b)>180){setError("Informe as duas coordenadas válidas ou deixe ambas em branco.");return;}
-    onSave({...current,location:name,origin:both?{lat:a,lng:b}:null});
+    onSave({...current,sports,location:name,origin:both?{lat:a,lng:b}:null});
   }}>
     <label>Nome da localização<input maxLength={160} value={name} onChange={event=>setName(event.target.value)}/></label>
     <div className="radar-fields"><label>Latitude<input inputMode="decimal" value={lat} onChange={event=>setLat(event.target.value)}/></label><label>Longitude<input inputMode="decimal" value={lng} onChange={event=>setLng(event.target.value)}/></label></div>
-    <div className="radar-actions"><button type="button" disabled={locating} onClick={locate}><LocateFixed size={16}/> Usar localização atual</button><button className="radar-primary">Salvar localização</button></div>
+    <details className="radar-preference">
+      <summary>Modalidades de interesse{sports.length ? ` (${sports.length})` : ""}</summary>
+      <p>Selecione as modalidades que deseja ver nas sugestões. Sem seleção, serão exibidas todas.</p>
+      <div className="radar-options">{modalities.map(sport => <label key={sport}>
+        <input type="checkbox" checked={sports.includes(sport)} onChange={event => {
+          const checked = event.target.checked;
+          setSports(value => checked ? [...value, sport] : value.filter(item => item !== sport));
+        }} /> {sport}
+      </label>)}</div>
+    </details>
+    <div className="radar-actions"><button type="button" disabled={locating} onClick={locate}><LocateFixed size={16}/> Usar localização atual</button><button className="radar-primary">Salvar preferências</button></div>
     {error&&<p role="alert">{error}</p>}
     <p>A distância é calculada em linha reta e depende das coordenadas do evento.</p>
   </form>;
@@ -71,11 +93,11 @@ function CatalogFields({admin}:{admin:boolean}){
   </>;
 }
 
-export function Radar({events,favoriteIds,settings,submissions,today,admin}:{events:RadarEvent[];favoriteIds:string[];settings:Settings;submissions:Submission[];today:string;admin:boolean}){
-  const [tab,setTab]=useState<typeof tabs[number]>(tabs[0]);
+export function Radar({events,favoriteIds,settings,submissions,today,admin,initialNearby=false,initialLocation=false}:{initialNearby?:boolean;initialLocation?:boolean;events:RadarEvent[];favoriteIds:string[];settings:Settings;submissions:Submission[];today:string;admin:boolean}){
+  const [tab,setTab]=useState<typeof tabs[number]>(initialNearby ? tabs[1] : tabs[0]);
   const [filters,setFilters]=useState(defaultFilters);
   const [mode,setMode]=useState<"cards"|"list">("cards");
-  const [view,setView]=useState<"details"|"import"|"suggest"|"report"|"settings"|"admin"|null>(null);
+  const [view,setView]=useState<"details"|"import"|"suggest"|"report"|"settings"|"admin"|null>(initialLocation ? "settings" : null);
   const [event,setEvent]=useState<RadarEvent|null>(null);
   const [notice,setNotice]=useState<{message?:string;error?:string;href?:string}>({});
   const [busy,setBusy]=useState(false);
@@ -84,16 +106,28 @@ export function Radar({events,favoriteIds,settings,submissions,today,admin}:{eve
   const [currentOrigin,setCurrentOrigin]=useState<Settings["origin"]>(null);
   const [locatingNearby,setLocatingNearby]=useState(false);
   const [nearbyError,setNearbyError]=useState("");
+  const [searchingNearby, setSearchingNearby] = useState(false);
+  const [searchResult, setSearchResult] = useState<Awaited<ReturnType<typeof searchNearbyRadar>>>();
+  async function searchNearby(location: NonNullable<Settings["origin"]>) {
+    setSearchResult(undefined);
+    setSearchingNearby(true);
+    try { setSearchResult(await searchNearbyRadar(location)); }
+    catch { setSearchResult({ error: "A busca falhou. Tente novamente." }); }
+    finally { setSearchingNearby(false); }
+  }
   const nearby=tab==="Eventos sugeridos";
   const origin=currentOrigin??settings.origin;
-  function locateNearby(){
+  function locateNearby(search = false){
     if(!navigator.geolocation){setNearbyError("A localização não está disponível neste navegador.");return;}
     setNearbyError("");
     setLocatingNearby(true);
     navigator.geolocation.getCurrentPosition(({coords})=>{
-      setCurrentOrigin({lat:coords.latitude,lng:coords.longitude});
+      const location = { lat: coords.latitude, lng: coords.longitude };
+      setCurrentOrigin(location);
+      setSearchResult(undefined);
       setLimit(24);
       setLocatingNearby(false);
+      if (search) void searchNearby(location);
     },()=>{
       setNearbyError("Não foi possível obter sua localização. Confira a permissão do navegador ou defina uma localização principal.");
       setLocatingNearby(false);
@@ -103,6 +137,7 @@ export function Radar({events,favoriteIds,settings,submissions,today,admin}:{eve
   const rows=useMemo(()=>nearby?suggestEvents(events,filters,{...settings,origin},ids,today):selectEvents(events,{...filters,favorite:filters.favorite||tab==="Eventos favoritos"},settings,ids,today,tab==="Histórico"),[events,filters,settings,ids,today,tab,nearby,origin]);
   const favoritePast=useMemo(()=>tab==="Eventos favoritos"?selectEvents(events,{...filters,favorite:true},settings,ids,today,true):[],[events,filters,settings,ids,today,tab]);
   const visible=[...rows,...favoritePast];
+  const uncatalogued = searchResult?.events?.filter(item => !events.some(event => event.source_url === item.source_url)) ?? [];
   function change<K extends keyof Filters>(key:K,value:Filters[K]){setFilters(current=>({...current,[key]:value}));setLimit(24);}
   function open(next:typeof view,item?:RadarEvent){setNotice({});if(item)setEvent(item);setView(next);}
   async function task(action:()=>Promise<typeof notice>,close=false){
@@ -130,11 +165,22 @@ export function Radar({events,favoriteIds,settings,submissions,today,admin}:{eve
       <div className="radar-head"><div><h2>Até {suggestionRadius} km em linha reta</h2>
         <p>{currentOrigin?"Usando a localização atual nesta aba.":settings.origin?("Usando "+(settings.location||"a localização principal")+"."):"Escolha uma localização para descobrir eventos próximos."}</p>
       </div><div className="radar-actions">
-        <button type="button" disabled={locatingNearby} onClick={locateNearby}><LocateFixed size={16}/>{locatingNearby?"Obtendo localização…":"Usar minha localização atual"}</button>
-        {currentOrigin?<button type="button" onClick={()=>{setCurrentOrigin(null);setNearbyError("");setLimit(24);}}>Voltar à localização principal</button>:
+        <button type="button" className="radar-primary" disabled={searchingNearby || locatingNearby}
+          onClick={() => origin ? void searchNearby(origin) : locateNearby(true)}><Search size={16} />{searchingNearby ? "Consultando fontes…" : "Buscar eventos perto de mim"}</button>
+        <button type="button" disabled={locatingNearby || searchingNearby} onClick={() => locateNearby()}><LocateFixed size={16}/>{locatingNearby?"Obtendo localização…":"Usar minha localização atual"}</button>
+        {currentOrigin?<button type="button" disabled={searchingNearby} onClick={()=>{setCurrentOrigin(null);setSearchResult(undefined);setNearbyError("");setLimit(24);}}>Voltar à localização principal</button>:
           <button type="button" onClick={()=>open("settings")}>{settings.origin?"Editar localização principal":"Definir localização principal"}</button>}
       </div></div>
       {nearbyError&&<p role="alert">{nearbyError}</p>}
+      {searchResult?.error && <p className="radar-feedback" role="alert">{searchResult.error}</p>}
+      {searchResult?.message && <p className="radar-feedback" role="status">{searchResult.message}</p>}
+      {!!uncatalogued.length && <div className="radar-source-results">
+        <h3>Confirmados nas fontes · aguardando integração ao catálogo</h3>
+        <ul>{uncatalogued.map(item => <li key={item.source_url}>
+          <a href={item.source_url} target="_blank" rel="noreferrer">{item.title} <ExternalLink size={13} aria-hidden="true" /></a>
+          <small>{date(item.event_date)} · {item.city}/{item.state} · {Math.round(item.km)} km em linha reta</small>
+        </li>)}</ul>
+      </div>}
     </section>}
     <section className="radar-panel" aria-label="Busca e filtros">
       <div className="radar-search"><Search size={18}/><input aria-label="Buscar eventos" type="search" placeholder="Evento, cidade, modalidade ou organizador" value={filters.query} onChange={e=>change("query",e.target.value)} maxLength={160}/></div>
@@ -169,7 +215,11 @@ export function Radar({events,favoriteIds,settings,submissions,today,admin}:{eve
         <h2>{item.title}</h2><p>{date(item.event_date)} · {item.city}/{item.state}</p>
         <p>{confidence[item.confidence]}{recent?" · Novo anúncio":""}{soon?" · Próximos 7 dias":""}</p>
         {km!==null&&<p>{Math.round(km)} km em linha reta</p>}
-        <div className="radar-actions"><button type="button" onClick={()=>open("details",item)}>Ver detalhes</button><button type="button" disabled={item.confidence==="adiado"||item.confidence==="cancelado"} onClick={()=>open("import",item)}><CalendarPlus size={16}/> Calendário</button></div>
+        <div className="radar-actions">
+          <EventSourceLink sourceUrl={item.source_url} />
+          <button type="button" onClick={()=>open("details",item)}>Ver detalhes</button>
+          <button type="button" disabled={item.confidence==="adiado"||item.confidence==="cancelado"} onClick={()=>open("import",item)}><CalendarPlus size={16}/> Calendário</button>
+        </div>
       </article>)}</div>}
     {limit<visible.length&&<div className="radar-actions"><button type="button" onClick={()=>setLimit(limit+24)}>Carregar mais eventos</button></div>}
     {tab==="Histórico"&&<section className="radar-panel"><h2>Minhas sugestões e correções</h2>{!submissions.length?<p>Nenhuma contribuição enviada.</p>:<ul>{submissions.map(item=><li key={item.id}>{item.kind==="sugestao"?String(item.details.title??"Sugestão"):"Correção"} · {date(item.created_at.slice(0,10))} · {item.reviewed_at?"Revisada":"Em revisão"}</li>)}</ul>}</section>}
@@ -178,7 +228,7 @@ export function Radar({events,favoriteIds,settings,submissions,today,admin}:{eve
         <dl className="radar-fields">{Object.entries({Modalidade:event.sport,Data:date(event.event_date),Horário:event.event_time?.slice(0,5),Localidade:event.city+"/"+event.state,Endereço:event.venue,Organizador:event.organizer,"E-mail comercial":event.commercial_email,WhatsApp:event.whatsapp,Participantes:event.participants,"Status da fonte":confidence[event.confidence],"Inscrições abertas":event.registration_open===null?null:event.registration_open?"Sim":"Não","Data do anúncio":event.announcement_date?date(event.announcement_date):null,"Última verificação":event.verified_at?date(event.verified_at.slice(0,10)):null}).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value||missing}</dd></div>)}</dl>
         {event.notes&&<p>{event.notes}</p>}
         <div className="radar-actions">
-          {safeUrl(event.source_url)&&<a href={safeUrl(event.source_url)} target="_blank" rel="noreferrer"><ExternalLink size={16}/> Fonte original</a>}
+          <EventSourceLink sourceUrl={event.source_url} />
           {safeUrl(event.registration_url)&&<a href={safeUrl(event.registration_url)} target="_blank" rel="noreferrer">Inscrição</a>}
           {event.whatsapp&&<a href={"https://wa.me/"+encodeURIComponent(event.whatsapp)} target="_blank" rel="noreferrer">WhatsApp</a>}
           {event.commercial_email&&<a href={"mailto:"+encodeURIComponent(event.commercial_email)}>Enviar e-mail</a>}

@@ -1,27 +1,39 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowLeft, MoveUpRight } from "lucide-react";
-import { loadStudio } from "@/modules/editor/studio/actions";
-import { Studio } from "@/modules/editor/studio/studio";
-import "@fontsource/barlow-condensed/latin-500.css";
+import { parseDate, prettyDate } from "@/modules/calendar/dates";
+import { createSupabase } from "@/lib/supabase/server";
+import { requireUser } from "@/lib/auth";
+import { QuickEditor } from "@/modules/editor/quick/editor";
 import "@fontsource/barlow-condensed/latin-700.css";
 import "@fontsource/barlow-condensed/latin-900.css";
 import "@fontsource/instrument-serif/latin-400.css";
-import "./studio.css";
+import "./quick.css";
 
 export const metadata: Metadata = { title: "Editor de Artes" };
 
-export default async function EditorPage() {
-  const data = await loadStudio();
+const eventIdPattern = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 
-  return (
-    <section className="studio-page">
-      <div className="studio-header">
-        <div><Link href="/painel" className="back-link"><ArrowLeft size={16} /> Voltar ao painel</Link><h1>Editor de Artes</h1></div>
-        <Link className="studio-button" href="/ferramentas/editor/stories">Editor de Stories original <MoveUpRight size={15} /></Link>
-      </div>
-      {"error" in data ? <p className="form-error" role="alert">{data.error}</p>
-        : <Studio initialProjects={data.projects} initialAssets={data.assets} initialIdentity={data.identity} />}
-    </section>
-  );
+export default async function EditorPage({ searchParams }: {
+  searchParams: Promise<{ evento?: string | string[] }>;
+}) {
+  const user = await requireUser();
+  const { evento } = await searchParams;
+  if (evento === undefined) return <QuickEditor />;
+  if (typeof evento !== "string" || !eventIdPattern.test(evento)) {
+    return <QuickEditor eventUnavailable />;
+  }
+
+  const supabase = await createSupabase();
+  const { data: event, error } = await supabase.from("calendar_events")
+    .select("title,event_date,venue,city")
+    .eq("id", evento)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (error || !event || !parseDate(event.event_date)) return <QuickEditor eventUnavailable />;
+
+  const calendarHref = `/ferramentas/calendario?data=${event.event_date}&evento=${evento}&aba=geral`;
+  return <QuickEditor key={evento} calendarHref={calendarHref} eventDetails={{
+    event: event.title,
+    date: prettyDate(event.event_date, { day: "numeric", month: "long", year: "numeric" }),
+    venue: event.venue.trim() || event.city.trim(),
+  }} />;
 }

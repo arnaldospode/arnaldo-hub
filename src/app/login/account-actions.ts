@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { hasHubAccess } from "@/lib/access";
+import { resolveAccount } from "@/lib/auth";
 import { siteUrl } from "@/lib/site";
 import { createSupabase } from "@/lib/supabase/server";
 
@@ -31,7 +31,7 @@ export async function setAccountPassword(_state: string, form: FormData) {
   const supabase = await createSupabase();
   const { data, error } = await supabase.auth.verifyOtp({ token_hash, type });
   if (error || !data.user) return "Link inválido ou expirado. Solicite um novo link.";
-  if (!hasHubAccess(data.user)) {
+  if (!(await resolveAccount(supabase, data.user))) {
     // A confirmação da conta é independente da aprovação administrativa do Hub.
     if (type === "invite") {
       const { error: passwordError } = await supabase.auth.updateUser({ password });
@@ -40,7 +40,7 @@ export async function setAccountPassword(_state: string, form: FormData) {
         "Conta confirmada. Aguarde a autorização do administrador para entrar.";
     }
     await supabase.auth.signOut({ scope: "local" });
-    return "Esta conta ainda não tem acesso ao Arnaldo Hub.";
+    return "Esta conta ainda não tem acesso ao Fotógrafo Esportivo Hub.";
   }
   const { error: passwordError } = await supabase.auth.updateUser({ password });
   await supabase.auth.signOut({ scope: "local" });

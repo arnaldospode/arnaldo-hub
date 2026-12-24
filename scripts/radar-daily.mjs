@@ -1,8 +1,9 @@
+import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { z } from "zod";
 
 const sports = ["Corrida de rua", "Futebol de campo", "Futsal"];
-const states = new Set(["RS", "Rio Grande do Sul"]);
+const states = { RS: "RS", "Rio Grande do Sul": "RS" };
 const https = z.url({protocol:/^https$/}).max(1500).refine(value => {
   const url = new URL(value);
   return !url.username && !url.password && (!url.port || url.port === "443");
@@ -39,7 +40,8 @@ function documents(text) {
   });
 }
 
-export function extractEvents(body,source,today) {
+/** @param {Record<string, string>} regions */
+export function extractEvents(body,source,today,regions = states) {
   const expected = new URL(source.url);
   const found = new Map();
   const ambiguous = new Set();
@@ -48,7 +50,10 @@ export function extractEvents(body,source,today) {
     const location = records(node.location).find(place => place?.address?.addressLocality);
     const address = location?.address;
     const country = str(typeof address?.addressCountry === "object" ? address.addressCountry.name : address?.addressCountry);
-    if (!states.has(str(address?.addressRegion)) || (country && !["BR","Brasil","Brazil"].includes(country))) continue;
+    const region = str(address?.addressRegion);
+    const state = Object.hasOwn(regions, region) ? regions[region] : null;
+    if (!state || (country && !["BR","Brasil","Brazil"].includes(country))) continue;
+    if (source.requireSport && str(node.sport).toLocaleLowerCase("pt-BR") !== source.sport.toLocaleLowerCase("pt-BR")) continue;
     const date = str(node.startDate).slice(0,10);
     const start = str(node.startDate);
     const status = str(node.eventStatus).split("/").pop();
@@ -70,7 +75,7 @@ export function extractEvents(body,source,today) {
     const coordinate = (number,max) => typeof number === "number" || /^-?\d+(?:\.\d+)?$/.test(str(number)) ? Math.abs(Number(number)) <= max : false;
     const hasGeo = coordinate(latitude,90) && coordinate(longitude,180);
     const event = {
-      title, city, state:"RS", sport:source.sport, event_date:date, event_time:time.test(start.slice(11,16)) ? start.slice(11,16) : null,
+      title, city, state, sport:source.sport, event_date:date, event_time:time.test(start.slice(11,16)) ? start.slice(11,16) : null,
       venue:limited(address.streetAddress || location.name,160), organizer:limited(records(node.organizer)[0]?.name,160),
       source_url:link.href, confidence, latitude:hasGeo ? Number(latitude) : null, longitude:hasGeo ? Number(longitude) : null,
     };
@@ -81,8 +86,37 @@ export function extractEvents(body,source,today) {
   return [...found.values()].filter(event=>!ambiguous.has(event.source_url)).slice(0,40);
 }
 
-async function download(source) {
-  const response = await fetch(source.url,{redirect:"error",signal:AbortSignal.timeout(15000),headers:{Accept:"application/ld+json, application/json, text/html"}});
+const reviewedEvent = z.strictObject({
+  title: z.string().trim().min(1).max(160),
+  sport: z.enum(sports),
+  event_date: z.string().refine(validDate),
+  event_time: z.string().regex(time).nullish(),
+  city: z.string().trim().min(1).max(110),
+  state: z.literal("RS"),
+  venue: z.string().trim().max(160).default(""),
+  organizer: z.string().trim().max(160).default(""),
+  source_url: https,
+  confidence: z.enum(["oficial", "adiado", "cancelado"]),
+  verified_on: z.string().refine(validDate),
+  latitude: z.number().min(-90).max(90).nullish(),
+  longitude: z.number().min(-180).max(180).nullish(),
+}).refine(event => (event.latitude == null) === (event.longitude == null));
+
+export function extractReviewedEvents(raw, today) {
+  const entries = z.array(reviewedEvent).parse(raw);
+  const events = new Map();
+  for (const { verified_on, ...event } of entries) {
+    if (verified_on !== today || (event.confidence === "oficial" && event.event_date < today)) continue;
+    const url = new URL(event.source_url);
+    url.hash = "";
+    if (events.has(url.href)) throw new Error("O lote revisado contém fontes repetidas.");
+    events.set(url.href, { ...event, source_url: url.href });
+  }
+  return [...events.values()];
+}
+
+export async function download(source, timeoutMs = 15000) {
+  const response = await fetch(source.url,{redirect:"error",signal:AbortSignal.timeout(timeoutMs),headers:{Accept:"application/ld+json, application/json, text/html"}});
   if (!response.ok || !response.body) throw new Error("Fonte respondeu HTTP "+response.status);
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
@@ -100,8 +134,12 @@ async function download(source) {
   }
 }
 
-async function publisher() {
-  const config = z.object({RADAR_SUPABASE_URL:https,RADAR_SUPABASE_PUBLISHABLE_KEY:z.string().min(10),RADAR_PUBLISHER_EMAIL:z.email(),RADAR_PUBLISHER_PASSWORD:z.string().min(12)}).safeParse(process.env);
+export async function publisher() {
+  const config = z.object({RADAR_SUPABASE_URL:https,RADAR_SUPABASE_PUBLISHABLE_KEY:z.string().min(10),RADAR_PUBLISHER_EMAIL:z.email(),RADAR_PUBLISHER_PASSWORD:z.string().min(12)}).safeParse({
+    ...process.env,
+    RADAR_SUPABASE_URL: process.env.RADAR_SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL,
+    RADAR_SUPABASE_PUBLISHABLE_KEY: process.env.RADAR_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+  });
   if (!config.success) throw new Error("Configure o acesso da conta de serviço do Radar.");
   const {createClient} = await import("@supabase/supabase-js");
   const env = config.data;
@@ -122,14 +160,22 @@ async function run() {
     return;
   }
   const raw = process.env.RADAR_SOURCES_JSON;
-  if (!raw?.trim()) throw new Error("Configure RADAR_SOURCES_JSON com fontes oficiais autorizadas.");
-  const sources = sourceList.safeParse(JSON.parse(raw));
-  if (!sources.success) throw new Error("Configuração de fontes inválida.");
+  const sources = raw?.trim() ? sourceList.parse(JSON.parse(raw)) : [];
   const dryRun = process.argv.includes("--dry-run");
   const today = new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  const reviewed = extractReviewedEvents(JSON.parse(await readFile(new URL("../data/radar-reviewed.json", import.meta.url), "utf8")), today);
+  console.log("Busca diária revisada: " + reviewed.length + " anúncios elegíveis" + (dryRun ? " (simulação)" : ""));
+  if (!sources.length && !reviewed.length) return;
   const db = dryRun ? null : await publisher();
+  if (db && reviewed.length) {
+    for (let offset = 0; offset < reviewed.length; offset += 40) {
+      const { data, error } = await db.rpc("radar_publish_source", { source_key: "busca-diaria-revisada", events: reviewed.slice(offset, offset + 40) });
+      if (error) throw new Error("O Supabase recusou as oportunidades revisadas (" + (error.code || "erro") + ")");
+      console.log("Busca diária revisada: " + data.processed + " processados, " + data.skipped + " ignorados");
+    }
+  }
   let failed = 0;
-  for (const source of sources.data) {
+  for (const source of sources) {
     try {
       const events = extractEvents(await download(source),source,today);
       if (!events.length || dryRun) {

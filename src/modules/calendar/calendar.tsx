@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowDownLeft, ArrowUpRight, Bell, Camera, CalendarDays, CircleCheck, Clock3, ChevronLeft, ChevronRight, Plus, Wallet } from "lucide-react";
@@ -9,12 +9,13 @@ import { normalizeEventColor } from "./colors";
 import { localClock, reminderKinds, reminderTime } from "./workflow";
 import { CalendarFilters } from "./calendar-filters";
 import { emptyFilters, matchingEvents, viewRange, withinRange, type DateRange, type Period } from "./filters";
+import { moveEvent } from "./actions";
 import { EventForm } from "./event-form";
-import { eventResult, money, statuses, type CalendarEvent } from "./model";
+import { periodResult, money, statuses, type CalendarEvent } from "./model";
 
 const weekdays = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 
-export function Calendar({ selected, view, today, clock, events, loadError, initialEvent, initialSection = 1 }: {
+export function Calendar({ selected, view, today, clock, events, loadError, initialEvent, initialSection = 1, initialNew = false }: {
   selected: string;
   view: CalendarView;
   today: string;
@@ -23,14 +24,20 @@ export function Calendar({ selected, view, today, clock, events, loadError, init
   loadError: boolean;
   initialEvent?: CalendarEvent;
   initialSection?: number;
+  initialNew?: boolean;
 }) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
-  const [draft, setDraft] = useState<{ date: string; event?: CalendarEvent; duplicate?: boolean; section?: number } | null>(() => initialEvent ? { date: initialEvent.event_date, event: initialEvent, section: initialSection } : null);
+  const [draft, setDraft] = useState<{ date: string; event?: CalendarEvent; duplicate?: boolean; section?: number } | null>(() => initialEvent ? { date: initialEvent.event_date, event: initialEvent, section: initialSection } : initialNew ? { date: selected } : null);
   const [filters, setFilters] = useState(emptyFilters);
   const [now, setNow] = useState(clock);
   const [notice, setNotice] = useState("");
   const [focusedDay, setFocusedDay] = useState<{ period: string; day: string }>();
+  const drag = useRef<{ event: CalendarEvent; pointer: number; x: number; y: number; moved: boolean } | null>(null);
+  const draggedClick = useRef(false);
+  const movePending = useRef(false);
+  const [dropDay, setDropDay] = useState<string>();
+  const [moveError, setMoveError] = useState("");
   const activeDay = focusedDay?.period === selected ? focusedDay.day : selected;
   const date = new Date(selected + "T00:00:00Z");
   const month = selected.slice(0, 7);
@@ -53,7 +60,7 @@ export function Calendar({ selected, view, today, clock, events, loadError, init
   }
   const dayEvents = matching.filter(event => event.event_date === activeDay && (!customPeriod || withinRange(activeDay, filters)));
   const totals = period.reduce((sum, event) => {
-    const result = eventResult(event);
+    const result = periodResult(event);
     return {
       pending: sum.pending + Number(!["publicado", "finalizado", "cancelado"].includes(event.status)),
       published: sum.published + Number(["publicado", "finalizado"].includes(event.status)),
@@ -61,13 +68,17 @@ export function Calendar({ selected, view, today, clock, events, loadError, init
       profit: sum.profit + result.profit, sold: sum.sold + (event.workflow.performance?.sold ?? 0),
     };
   }, { pending: 0, published: 0, revenue: 0, expenses: 0, profit: 0, sold: 0 });
+  const monthTotals = matching.filter(event => event.event_date.startsWith(month)).reduce((sum, event) => {
+    const result = periodResult(event);
+    return { gross: sum.gross + result.gross, fees: sum.fees + result.commission, revenue: sum.revenue + result.received, expenses: sum.expenses + result.expenses, profit: sum.profit + result.profit };
+  }, { gross: 0, fees: 0, revenue: 0, expenses: 0, profit: 0 });
   const cards = [
     { label: "Eventos encontrados", value: String(period.length), icon: CalendarDays },
     { label: "Pendentes", value: String(totals.pending), icon: Clock3 },
     { label: "Publicados", value: String(totals.published), icon: CircleCheck },
-    { label: "Receitas após comissões", value: money(totals.revenue), icon: ArrowUpRight },
-    { label: "Total de despesas", value: money(totals.expenses), icon: ArrowDownLeft },
-    { label: "Lucro líquido", value: money(totals.profit), icon: Wallet },
+    { monthlyFinance: true, label: "Receitas após comissões", value: money(totals.revenue), icon: ArrowUpRight },
+    { monthlyFinance: true, label: "Total de despesas", value: money(totals.expenses), icon: ArrowDownLeft },
+    { monthlyFinance: true, label: "Lucro líquido", value: money(totals.profit), icon: Wallet },
     { label: "Fotos vendidas", value: String(totals.sold), icon: Camera },
     { label: "Média de lucro por evento", value: period.length ? money(totals.profit / period.length) : "—", icon: Wallet },
   ];
@@ -99,8 +110,7 @@ export function Calendar({ selected, view, today, clock, events, loadError, init
     setDraft(null);
   }
 
-  function saved(message: string, destination?: string) {
-    close();
+  function refreshDate(message: string, destination?: string) {
     if (destination) setFocusedDay({ period: selected, day: destination });
     setNotice(message);
     if (destination && (view === "semana" ? destination < dateKey(first) || destination > dateKey(last) : !destination.startsWith(month))) {
@@ -110,20 +120,80 @@ export function Calendar({ selected, view, today, clock, events, loadError, init
     }
   }
 
-  function eventRow(event: CalendarEvent, compact = false) {
+  function saved(message: string, destination?: string) {
+    close();
+    refreshDate(message, destination);
+  }
+
+  function dragStart(pointer: PointerEvent<HTMLButtonElement>, event: CalendarEvent) {
+    if (pointer.button !== 0 || drag.current || movePending.current) return;
+    draggedClick.current = false;
+    drag.current = { event, pointer: pointer.pointerId, x: pointer.clientX, y: pointer.clientY, moved: false };
+    pointer.currentTarget.setPointerCapture(pointer.pointerId);
+  }
+
+  function dropTarget(pointer: PointerEvent<HTMLButtonElement>) {
+    return document.elementFromPoint(pointer.clientX, pointer.clientY)?.closest<HTMLElement>("[data-calendar-day]")?.dataset.calendarDay;
+  }
+
+  function dragMove(pointer: PointerEvent<HTMLButtonElement>) {
+    const current = drag.current;
+    if (!current || current.pointer !== pointer.pointerId) return;
+    if (!current.moved && Math.hypot(pointer.clientX - current.x, pointer.clientY - current.y) < 7) return;
+    current.moved = true;
+    setDropDay(dropTarget(pointer));
+  }
+
+  function dragEnd(pointer: PointerEvent<HTMLButtonElement>, cancelled = false) {
+    const current = drag.current;
+    if (!current || current.pointer !== pointer.pointerId) return;
+    drag.current = null;
+    setDropDay(undefined);
+    draggedClick.current = current.moved;
+    const destination = !cancelled && current.moved ? dropTarget(pointer) : undefined;
+    if (destination && destination !== current.event.event_date) void reschedule(current.event, destination);
+  }
+
+  async function reschedule(event: CalendarEvent, destination: string) {
+    movePending.current = true;
+    setNotice("");
+    setMoveError("");
+    try {
+      const result = await moveEvent(event.id, event.event_date, destination);
+      if (result.ok) refreshDate("Evento reagendado.", destination);
+      else setMoveError(result.error);
+    } catch {
+      setMoveError("A conexão foi interrompida. Atualize o calendário para conferir a data.");
+    } finally {
+      movePending.current = false;
+    }
+  }
+
+  function eventRow(event: CalendarEvent, compact = false, upcomingRow = false) {
     const when = prettyDate(event.event_date, { day: "2-digit", month: "short" });
     const color = event.color ? normalizeEventColor(event.color) : null;
     return (
       <button
         type="button" key={event.id}
-        className={compact ? "cal-chip" : "cal-event-row"} data-status={event.status}
+        className={compact ? "cal-chip cal-movable" : "cal-event-row"} data-status={event.status}
         title={`${event.title} · ${statuses[event.status]}`}
-        onClick={() => open(event.event_date, event)}
+        onPointerDown={compact ? pointer => dragStart(pointer, event) : undefined}
+        onPointerMove={compact ? dragMove : undefined}
+        onPointerUp={compact ? pointer => dragEnd(pointer) : undefined}
+        onPointerCancel={compact ? pointer => dragEnd(pointer, true) : undefined}
+        onLostPointerCapture={compact ? pointer => dragEnd(pointer, true) : undefined}
+        onClick={pointer => {
+          if (compact && pointer.detail > 0 && draggedClick.current) {
+            draggedClick.current = false;
+            return;
+          }
+          open(event.event_date, event);
+        }}
       >
         <span className="cal-dot" aria-hidden="true" data-custom={color ? true : undefined}
           style={color ? { backgroundColor: color } : undefined} />
         <span className="cal-event-copy"><strong>{event.title}</strong>
-          {!compact && <small>{[when, event.event_time?.slice(0, 5), event.sport, event.city].filter(Boolean).join(" · ")}</small>}
+          {!compact && <small>{[when, event.event_time?.slice(0, 5) ?? "Sem horário", upcomingRow ? null : event.sport, event.city].filter(Boolean).join(" · ")}</small>}
         </span>
         {!compact && <span className="cal-status">{statuses[event.status]}</span>}
       </button>
@@ -157,6 +227,7 @@ export function Calendar({ selected, view, today, clock, events, loadError, init
         <button type="button" className="primary-button cal-new" disabled={loadError} onClick={() => open(activeDay)}><Plus size={18} /> Novo evento</button>
       </header>
 
+      {moveError && <p className="form-error" role="alert">{moveError}</p>}
       {notice && <p className="cal-notice" role="status">{notice}</p>}
       {loadError && <p className="form-error" role="alert">Não foi possível carregar o calendário. <button type="button" className="cal-retry" onClick={() => router.refresh()}>Tentar novamente</button></p>}
 
@@ -193,16 +264,23 @@ export function Calendar({ selected, view, today, clock, events, loadError, init
             </nav>
           </div>
 
+          {!loadError && view !== "lista" && (
+            <p className="cal-grid-hint"><Plus size={14} aria-hidden="true" /><span>Clique no número do dia para adicionar um evento.</span></p>
+          )}
           {!loadError && (view === "lista" ? (
             <div className="cal-event-list">{shown.length ? shown.map(event => eventRow(event)) : <p>Nenhum evento neste período.</p>}</div>
           ) : (
             <div className={`cal-grid cal-grid-${view}`}>
               {weekdays.map(day => <span className="cal-weekday" key={day}>{day}</span>)}
               {days.map((day, index) => (
-                <div className="cal-day" key={day} data-outside={view === "mes" && !day.startsWith(month)} data-selected={day === activeDay}>
-                  <button type="button" className="cal-day-number" aria-current={day === today ? "date" : undefined}
-                    aria-pressed={day === activeDay} aria-label={`Ver agenda de ${prettyDate(day, { dateStyle: "long" })}`} onClick={() => setFocusedDay({ period: selected, day })}>
+                <div className="cal-day" key={day} data-calendar-day={day} data-drop={day === dropDay} data-today={day === today} data-outside={view === "mes" && !day.startsWith(month)} data-selected={day === activeDay}>
+                  <button type="button" className="cal-day-select" aria-pressed={day === activeDay}
+                    aria-label={`Selecionar ${prettyDate(day, { dateStyle: "long" })}`}
+                    onClick={() => setFocusedDay({ period: selected, day })} />
+                  <button type="button" className="cal-day-number" title="Adicionar evento nesta data" aria-current={day === today ? "date" : undefined}
+                    aria-label={`Novo evento em ${prettyDate(day, { dateStyle: "long" })}`} onClick={() => { setFocusedDay({ period: selected, day }); open(day); }}>
                     {Number(day.slice(-2))}
+                    <Plus className="cal-day-add-mark" size={11} aria-hidden="true" />
                   </button>
                   {view === "semana" && <span className="cal-mobile-weekday">{weekdays[index]}</span>}
                   <div className="cal-day-events">{(byDay.get(day) ?? []).slice(0, 2).map(event => eventRow(event, true))}
@@ -224,7 +302,7 @@ export function Calendar({ selected, view, today, clock, events, loadError, init
         {!loadError && <aside className="cal-side">
           <section className="cal-panel cal-upcoming">
             <h2>Próximos eventos</h2>
-            <div className="cal-event-list">{upcoming.length ? upcoming.map(event => eventRow(event)) : <p>Nenhum evento agendado.</p>}</div>
+            <div className="cal-event-list">{upcoming.length ? upcoming.map(event => eventRow(event, false, true)) : <p>Nenhum evento agendado.</p>}</div>
           </section>
           <section className="cal-panel cal-upcoming">
             <h2 className="cal-reminder-heading"><Bell size={16} /> Lembretes e prazos</h2>
@@ -240,8 +318,20 @@ export function Calendar({ selected, view, today, clock, events, loadError, init
         </aside>}
       </div>
 
+      {!loadError && <section className="cal-panel cal-month-finance" aria-labelledby="cal-month-finance">
+        <h2 id="cal-month-finance">Financeiro <span>{prettyDate(selected, { month: "long", year: "numeric" })}</span></h2>
+        <dl>
+          {monthTotals.fees > 0 && <>
+            <div><dt>Faturamento bruto</dt><dd>{money(monthTotals.gross)}</dd></div>
+            <div><dt>Comissões</dt><dd>{money(monthTotals.fees)}</dd></div>
+          </>}
+          <div><dt>Receitas líquidas</dt><dd>{money(monthTotals.revenue)}</dd></div>
+          <div><dt>Despesas</dt><dd>{money(monthTotals.expenses)}</dd></div>
+          <div><dt>Lucro</dt><dd>{money(monthTotals.profit)}</dd></div>
+        </dl>
+      </section>}
       {!loadError && <details className="cal-panel cal-summary"><summary>Resumo do período <span>{period.length} {period.length === 1 ? "evento" : "eventos"} · {money(totals.profit)} de lucro</span></summary><div className="cal-metrics">
-        {cards.map(({ label, value, icon: Icon }) => <div className="cal-metric" key={label}>
+        {cards.filter(card => customPeriod || view === "semana" || !card.monthlyFinance).map(({ label, value, icon: Icon }) => <div className="cal-metric" key={label}>
           <span><Icon size={16} aria-hidden="true" /> {label}</span><strong>{value}</strong>
         </div>)}
       </div></details>}

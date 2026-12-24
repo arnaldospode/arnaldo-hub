@@ -2,7 +2,7 @@ import { assetUrl } from "@/modules/editor/studio/model";
 import { money } from "@/modules/calendar/model";
 import { kinds, net, type Entry, type Range } from "./model";
 
-export type Report={title:string;range:Range;columns:string[];rows:(string|number)[][];highlights:[string,string][];chart?:{label:string;value:number}[];brand:{name:string;logo:string}};
+export type Report={title:string;filename?:string;range:Range;columns:string[];rows:(string|number)[][];highlights:[string,string][];chart?:{label:string;value:number}[];brand:{name:string;logo:string}};
 export const entryColumns=["Data","Descrição","Tipo","Categoria","Plataforma","Bruto (R$)","Comissões (R$)","Líquido (R$)"];
 export const entryRow=(entry:Entry)=>[entry.competence,entry.description,kinds[entry.kind],entry.category,entry.platform,entry.gross/100,entry.fee/100,net(entry)/100];
 
@@ -12,7 +12,7 @@ function download(blob:Blob,name:string){
 }
 
 export async function exportReport(report:Report,format:"csv"|"xlsx"|"pdf"){
-  const filename=`financeiro-${report.range.from}-${report.range.until}.${format}`;
+  const filename=`${report.filename ?? "financeiro"}-${report.range.from}-${report.range.until}.${format}`;
   if(format==="csv"){
     const cell=(value:string|number)=>{
       if(typeof value==="number")return String(value).replace(".",",");

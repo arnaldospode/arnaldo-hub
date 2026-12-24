@@ -81,8 +81,10 @@ export async function saveEvent(form: FormData): Promise<Result> {
     ? supabase.from("calendar_events").update(fields).eq("id", id).eq("user_id", user.id)
     : supabase.from("calendar_events").insert({ ...fields, user_id: user.id });
   const { error } = await operation.select("id").single();
+  if (error?.code === "P0409") return { ok: false, error: "Este evento tem valores já recebidos ou pagos. Estorne a baixa no Financeiro antes de alterar esses valores." };
   if (error) return { ok: false, error: "Não foi possível salvar o evento. Tente novamente." };
   revalidatePath(path);
+  revalidatePath("/painel");
   return { ok: true };
 }
 
@@ -93,5 +95,21 @@ export async function deleteEvent(id: string): Promise<Result> {
   const { error } = await supabase.from("calendar_events").delete().eq("id", id).eq("user_id", user.id).select("id").single();
   if (error) return { ok: false, error: "Não foi possível excluir o evento." };
   revalidatePath(path);
+  revalidatePath("/painel");
+  return { ok: true };
+}
+
+export async function moveEvent(id: string, from: string, to: string): Promise<Result> {
+  const user = await requireUser();
+  if (!uuid.test(id) || !parseDate(from) || !parseDate(to) || from === to) {
+    return { ok: false, error: "Escolha outra data válida para o evento." };
+  }
+  const supabase = await createSupabase();
+  const { data, error } = await supabase.from("calendar_events").update({ event_date: to })
+    .eq("id", id).eq("user_id", user.id).eq("event_date", from).select("id").maybeSingle();
+  if (error || !data) return { ok: false, error: "Não foi possível reagendar. Atualize o calendário e tente novamente." };
+  revalidatePath(path);
+  revalidatePath("/painel");
+  revalidatePath("/ferramentas/financeiro");
   return { ok: true };
 }

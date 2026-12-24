@@ -1,5 +1,5 @@
 import { dateKey, monthStart, shiftDays, weekStart } from "@/modules/calendar/dates";
-import { cashBalance, day, inRange, movements, paidIndex, ratio, remaining, totals, type Entry, type FinancialData, type Movement, type Range, type Regime } from "./model";
+import { cashBalance, day, inRange, movements, paidIndex, ratio, remaining, totals, type Entry, type FinancialData, type Movement, type Range, type Regime } from "@/modules/finance/model";
 
 export const metricsMonth=(date:string)=>date.slice(0,7);
 export type Group = {label:string;gross:number;revenue:number;expenses:number;profit:number;investments:number;fees:number};
@@ -30,6 +30,13 @@ export function dashboardMetrics(data:FinancialData, entries:Entry[], range:Rang
     if(entry.kind==="despesa"||entry.kind==="investimento")payable+=remaining(entry,index.get(entry.id)??[]);
   }
   return {rows:scoped,...result,receivable,payable,balance:cashBalance(data.accounts,entries,data.payments,range.until)};
+}
+
+// Explains how the net revenue is composed and what other screens leave out.
+export function revenueBreakdown(rows:Movement[]){
+  const {gross,fees,revenue}=totals(rows);
+  const unlinked=totals(rows.filter(row=>!row.entry.event_id)).revenue;
+  return {gross,fees,revenue,unlinked};
 }
 
 export function professionalMetrics(data:FinancialData,rows:Movement[],range:Range){

@@ -1,0 +1,59 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 14px;
+  margin-top: 0;
+}
+
+.card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  padding: clamp(9px, 1.2vw, 13px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.card h2, .card h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.card h3 { font-size: .875rem; }
+.card h2 svg, .card h3 svg { flex-shrink: 0; color: var(--accent); }
+.card p, .card small, .loading { color: var(--muted-strong); }
+.card p, .card ul { font-size: .875rem; }
+.card ul { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.card small { display: block; }
+.card li a { text-decoration: underline; text-underline-offset: .18em; }
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  margin-top: auto;
+  font-size: .875rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.action:hover { text-decoration: underline; }
+.loading { margin-block: 20px; }
+
+section.compactHero { padding-block: 0 7px; }
+.compactHero h1 { font-size: clamp(1.25rem, 2.4vw, 1.75rem); margin-bottom: 3px; }
+.compactHero p { font-size: .8rem; line-height: 1.35; }
+
+@media (max-width: 600px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .grid > :nth-child(n + 3) { grid-column: 1 / -1; }
+  .card h2 { font-size: .85rem; }
+  .card h2 svg { width: 15px; }
+  .card p, .card ul, .action { font-size: .77rem; }
+}

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronDown, MoreHorizontal, Plus, SlidersHorizontal, X } from "lucide-react";
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronDown, FileUp, MoreHorizontal, Plus, SlidersHorizontal, X } from "lucide-react";
 import { money } from "@/modules/calendar/model";
 import { prettyDate } from "@/modules/calendar/dates";
 import { deleteEntry, editCalendarAmount } from "./actions";
@@ -12,15 +12,19 @@ import { Bars, CashFlow, Dashboard } from "./dashboard";
 import { AccountForm, EntriesForm, Modal, PaymentForm } from "./forms";
 import { cashBalance, inRange, kinds, movements, net, paidIndex, periodRange, periods, previousRange, remaining, statusLabel, type Account, type Entry, type FinancialData, type Kind, type Period, type Range, type Regime } from "./model";
 import { entryColumns, entryRow, exportReport, type Report } from "./reports";
+import { FottoImport } from "./fotto-import";
 import { FinanceSettings, Goals } from "./settings";
 import { Overview } from "./overview";
 
 const tabs = ["Visão geral", "Lançamentos", "Contas a pagar e receber", "Contas financeiras", "Investimentos", "Metas", "Relatórios"] as const;
 type Tab = typeof tabs[number];
-type Dialog = { kind: "entry"; entry?: Entry; initialKind?: Kind; duplicate?: boolean } | {kind: "detail"; entry: Entry} | {kind: "payment"; entry: Entry} | {kind: "delete"; entry: Entry} | {kind: "account"; account?: Account};
+type Dialog = { kind: "entry"; entry?: Entry; initialKind?: Kind; duplicate?: boolean } | {kind: "detail"; entry: Entry} | {kind: "payment"; entry: Entry} | {kind: "delete"; entry: Entry} | {kind: "account"; account?: Account} | {kind: "fotto"};
 const labels = {category:"Categoria",platform:"Plataforma",account_id:"Conta",event_id:"Evento",sport:"Modalidade",kind:"Tipo",status:"Situação"} as const;
 type Filter = keyof typeof labels;
 const empty = "Sem informação";
+const settleLabel=(entry:Entry,payments:FinancialData["payments"])=>remaining(entry,payments)>0
+  ?entry.kind==="receita"?"Marcar como recebido":"Marcar como pago"
+  :entry.kind==="receita"?"Recebimentos":"Pagamentos";
 
 function ExportButtons({report}:{report:Report}){
   const [notice,setNotice]=useState("");
@@ -57,7 +61,7 @@ function Reports({data,range,period,regime}:{data:FinancialData;range:Range;peri
       }
     })).sort((a,b)=>a.label.localeCompare(b.label,"pt-BR"));
   const payments=paidIndex(data.payments);
-  const pending=data.entries.filter(entry=>!entry.calendar_field&&entry.kind!=="transferencia"&&entry.state!=="cancelado"&&inRange(entry.due,range)&&remaining(entry,payments.get(entry.id)??[])>0);
+  const pending=data.entries.filter(entry=>entry.kind!=="transferencia"&&entry.state!=="cancelado"&&inRange(entry.due,range)&&remaining(entry,payments.get(entry.id)??[])>0);
   const groups=scope?buckets.filter(group=>group.label===scope):buckets;
   const report:Report={
     title:reportTypes[type as keyof typeof reportTypes],range,brand:data.brand,
@@ -106,7 +110,7 @@ function Ledger({data,range,tab,open}:{data:FinancialData;range:Range;tab:Tab;op
   const fields=Object.keys(labels) as Filter[];
   const hasDue=tab==="Contas a pagar e receber";
   const matchesTab=(entry:Entry)=>tab==="Investimentos"?entry.kind==="investimento":!hasDue||
-    (!entry.calendar_field&&entry.kind!=="transferencia"&&(dueKind==="all"||(dueKind==="in")===(entry.kind==="receita")));
+    (entry.kind!=="transferencia"&&(dueKind==="all"||(dueKind==="in")===(entry.kind==="receita")));
   const options=data.entries.filter(matchesTab);
   const field=(entry:Entry,key:Filter)=>key==="status"?statusLabel(entry,paymentFor(entry),data.today):entry[key]??"";
   const normalize=(value:string)=>value.normalize("NFD").replace(/\p{Diacritic}/gu,"").toLocaleLowerCase("pt-BR");
@@ -166,7 +170,7 @@ function Ledger({data,range,tab,open}:{data:FinancialData;range:Range;tab:Tab;op
         <td className="fin-menu-cell"><button type="button" className="cal-button fin-dots" aria-expanded={menu===entry.id} aria-label={`Ações de ${entry.description}`} onClick={()=>setMenu(menu===entry.id?"":entry.id)}><MoreHorizontal size={18}/></button>
           {menu===entry.id&&<div className="fin-popover" onKeyDown={event=>{if(event.key==="Escape"){setMenu("");event.currentTarget.parentElement?.querySelector("button")?.focus();}}}>
             <button type="button" onClick={()=>{setMenu("");open({kind:"entry",entry});}}>Editar</button>
-            {!entry.calendar_field&&entry.kind!=="transferencia"&&entry.state!=="cancelado"&&<button type="button" onClick={()=>{setMenu("");open({kind:"payment",entry});}}>{entry.kind==="receita"?"Recebimentos":"Pagamentos"}</button>}
+            {entry.kind!=="transferencia"&&entry.state!=="cancelado"&&<button type="button" onClick={()=>{setMenu("");open({kind:"payment",entry});}}>{settleLabel(entry,paymentFor(entry))}</button>}
             <button type="button" onClick={()=>{setMenu("");open({kind:"entry",entry,duplicate:true});}}>Duplicar</button>
             <button type="button" onClick={()=>{setMenu("");open({kind:"delete",entry});}}>Excluir</button>
           </div>}
@@ -198,7 +202,7 @@ function EntryDetail({entry,data,open}:{entry:Entry;data:FinancialData;open:(dia
       {entry.event_id&&<Link href={`/ferramentas/calendario?data=${event?.event_date??entry.competence}&evento=${entry.event_id}`}>{event?.title??"Abrir evento no Calendário"}</Link>}
       {entry.attachment&&<Link href={`/ferramentas/financeiro/comprovante?arquivo=${encodeURIComponent(entry.attachment)}`}>Baixar comprovante</Link>}
       <button className="cal-button fin-primary" onClick={()=>open({kind:"entry",entry})}>Editar lançamento</button>
-      {!entry.calendar_field&&entry.kind!=="transferencia"&&entry.state!=="cancelado"&&<button className="cal-button" onClick={()=>open({kind:"payment",entry})}>{entry.kind==="receita"?"Recebimentos":"Pagamentos"}</button>}
+      {entry.kind!=="transferencia"&&entry.state!=="cancelado"&&<button className="cal-button" onClick={()=>open({kind:"payment",entry})}>{settleLabel(entry,payments)}</button>}
     </div>
   </section>;
 }
@@ -215,7 +219,7 @@ function DeleteEntry({entry,done}:{entry:Entry;done:(message:string)=>void}){
     } catch {setError("Não foi possível excluir o lançamento.");}
     finally {setBusy(false);}
   }
-  return <><p>Excluir {entry.description}? {entry.calendar_field?"O valor também será removido do evento no Calendário.":"Pagamentos vinculados também serão removidos."}</p>{error&&<p role="alert">{error}</p>}<button type="button" className="cal-button fin-primary" disabled={busy} onClick={()=>void remove()}>Confirmar exclusão</button></>;
+  return <><p>Excluir {entry.description}? {entry.calendar_field?"O valor também será removido do evento no Calendário. Se houver baixas, estorne antes.":"Pagamentos vinculados também serão removidos."}</p>{error&&<p role="alert">{error}</p>}<button type="button" className="cal-button fin-primary" disabled={busy} onClick={()=>void remove()}>Confirmar exclusão</button></>;
 }
 
 export function Finance({data}:{data:FinancialData}){
@@ -244,6 +248,7 @@ export function Finance({data}:{data:FinancialData}){
         {newMenu&&<div className="fin-popover" onKeyDown={event=>{if(event.key==="Escape"){setNewMenu(false);event.currentTarget.parentElement?.querySelector("button")?.focus();}}}>
           {([{ kind:"receita",label:"Nova receita",Icon:ArrowUpRight },{ kind:"despesa",label:"Nova despesa",Icon:ArrowDownLeft },{ kind:"transferencia",label:"Transferência",Icon:ArrowLeftRight }] as const).map(({kind,label,Icon})=>
             <button type="button" key={kind} onClick={()=>{setNewMenu(false);open({kind:"entry",initialKind:kind});}}><Icon size={16}/>{label}</button>)}
+          <button type="button" onClick={()=>{setNewMenu(false);open({kind:"fotto"});}}><FileUp size={16}/>Importar vendas do Fotto</button>
         </div>}
       </div>
     </header>
@@ -257,8 +262,8 @@ export function Finance({data}:{data:FinancialData}){
     </section>
     {notice&&<div className="fin-notice" role="status">{notice}</div>}
     {content}
-    {dialog&&<Modal key={dialog.kind} title={dialog.kind==="account"?"Conta financeira":dialog.kind==="payment"?"Baixas e histórico":dialog.kind==="delete"?"Excluir lançamento":dialog.kind==="detail"?"Detalhes do lançamento":dialog.duplicate?"Duplicar lançamento":dialog.entry?"Editar lançamento":"Novo lançamento"} close={()=>open(null)}>
-      {dialog.kind==="account"?<AccountForm account={dialog.account} today={data.today} done={done}/>:dialog.kind==="delete"?<DeleteEntry entry={dialog.entry} done={done}/>:dialog.kind==="payment"?<PaymentForm entry={dialog.entry} data={data} payments={data.payments.filter(payment=>payment.entry_id===dialog.entry.id)} done={done}/>:dialog.kind==="detail"?<EntryDetail entry={dialog.entry} data={data} open={open}/>:dialog.kind==="entry"?<EntriesForm data={data} entry={dialog.entry} duplicate={dialog.duplicate} initialKind={dialog.initialKind??"receita"} done={done}/>:null}
+    {dialog&&<Modal key={dialog.kind} title={dialog.kind==="fotto"?"Importar vendas do Fotto":dialog.kind==="account"?"Conta financeira":dialog.kind==="payment"?"Baixas e histórico":dialog.kind==="delete"?"Excluir lançamento":dialog.kind==="detail"?"Detalhes do lançamento":dialog.duplicate?"Duplicar lançamento":dialog.entry?"Editar lançamento":"Novo lançamento"} close={()=>open(null)}>
+      {dialog.kind==="fotto"?<FottoImport imported={data.entries.filter(entry=>entry.details.source==="fotto").length} done={done}/>:dialog.kind==="account"?<AccountForm account={dialog.account} today={data.today} done={done}/>:dialog.kind==="delete"?<DeleteEntry entry={dialog.entry} done={done}/>:dialog.kind==="payment"?<PaymentForm entry={dialog.entry} data={data} payments={data.payments.filter(payment=>payment.entry_id===dialog.entry.id)} done={done}/>:dialog.kind==="detail"?<EntryDetail entry={dialog.entry} data={data} open={open}/>:dialog.kind==="entry"?<EntriesForm data={data} entry={dialog.entry} duplicate={dialog.duplicate} initialKind={dialog.initialKind??"receita"} done={done}/>:null}
     </Modal>}
   </div>;
 }

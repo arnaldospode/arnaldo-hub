@@ -1,10 +1,10 @@
-import { Layers3 } from "lucide-react";
+import { Camera } from "lucide-react";
 
 export function Brand() {
   return (
     <span className="brand">
-      <span className="brand-mark"><Layers3 size={21} strokeWidth={2.25} /></span>
-      <span className="brand-wordmark">Arnaldo<span> Hub</span></span>
+      <Camera className="brand-mark" size={22} strokeWidth={2.2} aria-hidden="true" />
+      <span className="brand-wordmark">Fotógrafo Esportivo <strong>Hub</strong></span>
     </span>
   );
 }

@@ -30,3 +30,25 @@ test("ignora endereço ambíguo ou anúncios sem URL individual na mesma página
   assert.deepEqual(parse([valid,{...valid,name:"Outro evento"}]),[]);
   assert.deepEqual(parse([{...valid,url:undefined},{...valid,name:"Outro evento",url:undefined}]),[]);
 });
+
+test("publica somente a revisão do dia e rejeita fontes duplicadas", async () => {
+  const { extractReviewedEvents } = await import("./radar-daily.mjs");
+  const event = {title:"Corrida confirmada",sport:"Corrida de rua",event_date:"2027-04-04",city:"Santa Maria",state:"RS",
+    source_url:"https://example.org/evento#detalhes",confidence:"oficial",verified_on:"2026-12-16"};
+  assert.equal(extractReviewedEvents([event], "2026-12-16")[0].source_url, "https://example.org/evento");
+  assert.deepEqual(extractReviewedEvents([event], "2026-12-17"), []);
+  assert.deepEqual(extractReviewedEvents([{...event,event_date:"2026-12-15"}], "2026-12-16"), []);
+  assert.throws(() => extractReviewedEvents([event, {...event,source_url:"https://example.org/evento"}], "2026-12-16"));
+});
+
+test("aceita fonte regional de outro estado somente quando configurada", () => {
+  const source = { url: "https://example.org/corrida", sport: "Corrida de rua", requireSport: true };
+  const event = {
+    "@type": "SportsEvent", name: "Corrida da cidade", sport: "Corrida de Rua", startDate: "2027-02-01",
+    location: { address: { addressLocality: "São Paulo", addressRegion: "São Paulo", addressCountry: "BR" } },
+  };
+  const read = value => extractEvents(JSON.stringify(value), source, "2026-12-17", { "São Paulo": "SP" });
+  assert.deepEqual(extractEvents(JSON.stringify(event), source, "2026-12-17"), []);
+  assert.equal(read(event)[0].state, "SP");
+  assert.deepEqual(read({ ...event, sport: "Ciclismo" }), []);
+});
