@@ -33,6 +33,13 @@
 @keyframes sweep { to { transform: rotate(360deg); } }
 .scenarios { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--paper-line); font-size: .82rem; color: var(--muted); }
 .scenarios b { display: block; color: var(--ink); font-size: .95rem; font-variant-numeric: tabular-nums; }
+.team { display: grid; margin-top: 14px; }
+.team li { display: flex; align-items: center; gap: 11px; padding-block: 10px; border-top: 1px solid var(--paper-line); }
+.team i { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--ice); color: var(--blue-deep); font-size: .78rem; font-style: normal; font-weight: 750; }
+.team span { flex: 1; min-width: 0; color: var(--muted); font-size: .86rem; }
+.team span b { display: block; color: var(--ink); font-size: .95rem; }
+.team em { color: #166534; font-size: .82rem; font-style: normal; font-weight: 700; }
+.team em[data-waiting] { color: #92400e; }
 .bars { display: grid; gap: 15px; margin-top: 18px; }
 .bars span { display: flex; justify-content: space-between; margin-bottom: 6px; }
 .bars i { display: block; height: 12px; border-radius: 3px; background: var(--blue); transform-origin: 0 50%; transition: transform .6s cubic-bezier(.2, .8, .3, 1); }

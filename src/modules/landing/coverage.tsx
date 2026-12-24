@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { CalendarPlus, Check, Heart, MapPin } from "lucide-react";
+import { CalendarPlus, Check, Heart, MapPin, MessageCircle } from "lucide-react";
 import { landingTools } from "./tools";
 import { coverageResult } from "./result";
 import styles from "./coverage.module.css";
@@ -59,6 +59,16 @@ function CalendarScene() {
   </div>;
 }
 
+function TeamScene() {
+  const people = [["AL", "Ana", "Lateral da quadra, 14:00", "Confirmada"], ["BR", "Bruno", "Atrás do gol, 14:30", "Confirmado"], ["CA", "Carla", "Vendas na entrada, 14:00", "Aguardando"]];
+  return <div className={styles.panel}>
+    <b className={styles.title}>Final da Copa Regional de Futsal</b>
+    <p>Dom, 14 de mar. às 15:00</p>
+    <ul className={styles.team}>{people.map(([initials, name, place, state]) => <li key={name}><i>{initials}</i><span><b>{name}</b>{place}</span><em data-waiting={state === "Aguardando" || undefined}>{state}</em></li>)}</ul>
+    <span className={styles.action}><MessageCircle size={17} /> Avisar pelo WhatsApp</span>
+  </div>;
+}
+
 function ArtScene() {
   return <div className={styles.story}>
     <Image src="/landing/campo.webp" alt="" fill sizes="280px" unoptimized />
@@ -109,6 +119,9 @@ const steps = [
   { id: "calendario", heading: "Chegue com tudo pronto", text: "Horário, local, tarefas e prazo de entrega ficam no mesmo evento.",
     items: ["Mês, semana ou lista", "Checklist e lembretes", "Links da galeria e do evento", "Previsto comparado com o realizado"],
     alt: "Exemplo do Calendário: a final marcada no domingo com lista de tarefas da cobertura", scene: CalendarScene },
+  { id: "equipe", heading: "Saiba quem vai para onde", text: "Escale sua equipe nos eventos, com função, horário e posição de cada um.",
+    items: ["Semana vista por evento ou por pessoa", "Mensagem pronta para o WhatsApp", "Aviso de dois eventos no mesmo dia", "Pagamento lançado no Financeiro"],
+    alt: "Exemplo da Gestão de Equipe: três pessoas escaladas na final, com posição, horário e confirmação", scene: TeamScene },
   { id: "editor", heading: "Avise que as fotos estão no ar", text: "Escolha um modelo, coloque sua foto e baixe a arte pronta para publicar.",
     items: ["30 modelos em Story e Feed", "Nome, data e local puxados do evento", "Seu logo e sua identidade visual", "Editor por camadas para criar do zero"],
     alt: "Exemplo do Editor de Artes: arte de Story com a foto de um jogador e o texto Fotos no ar", scene: ArtScene },
@@ -142,7 +155,7 @@ export function Coverage() {
   }, [active]);
 
   return <>
-    <nav ref={bar} className={styles.tabs} aria-label="As 7 ferramentas">{landingTools.map(({ id, name, icon: Icon }, index) =>
+    <nav ref={bar} className={styles.tabs} aria-label="As 8 ferramentas">{landingTools.map(({ id, name, icon: Icon }, index) =>
       <a key={id} href={"#" + id} aria-current={active === index ? "true" : undefined}><Icon size={17} aria-hidden="true" />{name}</a>)}</nav>
     <div className={styles.coverage}>
       <ol ref={list}>{steps.map(({ id, heading, text, items, alt, scene: Scene }, index) => <li key={id} id={id} data-step={index} data-active={active === index || undefined}>
