@@ -35,7 +35,6 @@ export function callbackOrigin() {
 export function checkoutUrl(id: string) {
   const config = gateway();
   if (!config) throw new Error("Asaas indisponível.");
-  if (method === "GET") throw new Error("SIMULACAO de queda");
   return new URL("/checkoutSession/show?id=" + encodeURIComponent(id), "https://" + config.host).href;
 }
 
