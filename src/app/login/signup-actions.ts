@@ -9,35 +9,51 @@ import { commercialSignup } from "@/modules/billing/config";
 
 const signup = z.object({
   name: z.string().trim().min(2).max(120),
-  email: z.email().max(254),
+  email: z.string().trim().pipe(z.email().max(254)),
   password: z.string().min(8).max(72).refine(value => new TextEncoder().encode(value).length <= 72),
   confirmation: z.string(),
   consent: z.literal("on"),
 }).refine(value => value.password === value.confirmation);
 
-export async function registerAccount(_state: string, form: FormData) {
+export type SignupState = { status: "idle" } | { status: "error"; message: string } | { status: "sent"; email: string };
+const failed = (message: string): SignupState => ({ status: "error", message });
+const confirmationUrl = () => new URL("/login/confirmar-cadastro", siteUrl).href;
+
+export async function registerAccount(_state: SignupState, form: FormData): Promise<SignupState> {
   const legal = commercialSignup();
-  if (!legal) return "Cadastro temporariamente indisponível.";
+  if (!legal) return failed("Cadastro temporariamente indisponível.");
   const input = signup.safeParse(Object.fromEntries(form));
-  if (!input.success) return "Confira o nome, o e-mail, as senhas e o aceite dos documentos.";
+  if (!input.success) return failed("Confira o nome, o e-mail, as senhas e o aceite dos documentos.");
   const supabase = await createSupabase();
   const { data, error } = await supabase.auth.signUp({
     email: input.data.email,
     password: input.data.password,
     options: {
-      emailRedirectTo: new URL("/login/confirmar-cadastro", siteUrl).href,
+      emailRedirectTo: confirmationUrl(),
       data: { full_name: input.data.name, hub_consent: legal },
     },
   });
   if (data.session) {
     await supabase.auth.signOut({ scope: "local" });
-    return "A confirmação por e-mail está indisponível. Entre em contato com o suporte.";
+    return failed("A confirmação por e-mail está indisponível. Entre em contato com o suporte.");
   }
-  if (error?.status === 429) return "Aguarde alguns minutos para tentar novamente.";
+  if (error?.status === 429) return failed("Muitas tentativas. Aguarde alguns minutos e tente novamente.");
+  if (error?.code === "weak_password") return failed("Essa senha é fácil de descobrir. Escolha outra.");
   if (error && error.code !== "user_already_exists" && error.code !== "email_exists") {
-    return "Não foi possível solicitar o cadastro. Confira os dados e tente novamente.";
+    return failed("Não foi possível criar a conta agora. Seus dados continuam aqui, tente novamente em instantes.");
   }
-  return "Se o e-mail estiver disponível, você receberá um link para confirmar a conta.";
+  // The same answer for existing accounts, so the form does not reveal who is registered.
+  return { status: "sent", email: input.data.email };
+}
+
+export async function resendConfirmation(address: string) {
+  const email = z.email().max(254).safeParse(address);
+  if (!commercialSignup() || !email.success) return "Não foi possível reenviar o link.";
+  const supabase = await createSupabase();
+  const { error } = await supabase.auth.resend({ type: "signup", email: email.data, options: { emailRedirectTo: confirmationUrl() } });
+  if (error?.status === 429) return "Muitos envios seguidos. Aguarde alguns minutos.";
+  if (error && (!error.status || error.status >= 500)) return "Não foi possível reenviar agora. Tente novamente em instantes.";
+  return "Link reenviado. Use o e-mail mais recente.";
 }
 
 export async function confirmRegistration(_state: string, form: FormData) {

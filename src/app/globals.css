@@ -64,6 +64,7 @@ a, button, input { -webkit-tap-highlight-color: transparent; }
   border-radius: var(--radius-control);
   background: var(--surface);
 }
+.input-wrap:has([aria-invalid]) { border-color: var(--danger-ink); }
 .input-wrap:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
 .input-wrap > svg { flex-shrink: 0; }
 .input-wrap input { flex: 1; min-width: 0; min-height: 48px; color: var(--ink); outline: none; font-size: 14px; }
@@ -230,8 +231,49 @@ a, button, input { -webkit-tap-highlight-color: transparent; }
 .is-collapsed .desktop-sidebar .account-chevron { display: none; }
 
 .login-form > label > input:not([type=checkbox]) { display: block; width: 100%; min-height: 44px; margin-top: 5px; padding: 8px 12px; border: 1px solid var(--control-line); border-radius: var(--radius-control); background: var(--surface); }
-.signup-consent { display: flex; align-items: flex-start; gap: 8px; margin-block: 8px; }
-.signup-consent input { margin-top: 4px; }
+.input-wrap:has(+ .field-hint) { margin-bottom: 0; }
+.field-hint { display: flex; align-items: center; gap: 5px; min-height: 19px; margin-top: 6px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.field-hint[data-state=ok] { color: var(--success-ink); }
+.field-hint[data-state=error] { color: var(--danger-ink); }
+.field-hint:empty { min-height: 0; margin-top: 0; }
+.field-hint + label { margin-top: 16px; }
+.signup-lead, .auth-switch { margin-top: 10px; color: var(--muted); line-height: 1.6; }
+.auth-switch { margin-top: 20px; text-align: center; font-size: 14px; }
+.auth-switch a, .signup-help a { color: var(--accent); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+.login-showcase:has(.signup-steps) .hub-art { min-height: 200px; height: min(36vh, 380px); }
+.signup-steps { display: grid; margin-top: 26px; max-width: 420px; }
+.signup-steps li { position: relative; display: grid; gap: 3px; padding: 0 0 22px 28px; line-height: 1.5; }
+.signup-steps li::before { content: ""; position: absolute; left: 0; top: 5px; width: 13px; height: 13px; border: 3px solid var(--accent); border-radius: 50%; }
+.signup-steps li:not(:last-child)::after { content: ""; position: absolute; left: 6px; top: 23px; bottom: -1px; width: 1px; background: var(--control-line); }
+.signup-steps li:last-child { padding-bottom: 0; }
+.signup-steps span { color: var(--muted); font-size: 14px; }
+
+/* The envelope sits in a camera viewfinder and the focus locks on it once. */
+.signup-sent { text-align: center; }
+.signup-sent > p { margin-top: 10px; color: var(--muted); line-height: 1.6; }
+.signup-sent h1:focus { outline: none; }
+.signup-sent .signup-address { margin-top: 2px; color: var(--ink); font-weight: 700; overflow-wrap: anywhere; }
+.signup-sent .primary-button { margin-top: 22px; }
+.viewfinder { position: relative; display: grid; place-items: center; width: min(100%, 236px); height: 148px; margin: 4px auto 26px; color: var(--success-ink); animation: focus-subject .75s ease-out both; }
+.viewfinder i { position: absolute; width: 26px; height: 26px; border: solid var(--success-ink); border-width: 3px 0 0 3px; animation: focus-lock .75s cubic-bezier(.2,.9,.3,1) both; }
+.viewfinder i:nth-of-type(1) { left: 0; top: 0; --x: -16px; --y: -12px; }
+.viewfinder i:nth-of-type(2) { right: 0; top: 0; rotate: 90deg; --x: -12px; --y: -16px; }
+.viewfinder i:nth-of-type(3) { right: 0; bottom: 0; rotate: 180deg; --x: -16px; --y: -12px; }
+.viewfinder i:nth-of-type(4) { left: 0; bottom: 0; rotate: 270deg; --x: -12px; --y: -16px; }
+@keyframes focus-subject { from { filter: blur(7px); opacity: .35; } 65% { filter: blur(3px); } }
+@keyframes focus-lock { from { transform: translate(var(--x), var(--y)); border-color: var(--muted); } 70% { transform: none; border-color: var(--muted); } }
+@media (prefers-reduced-motion: reduce) { .viewfinder, .viewfinder i { animation: none; } }
+.signup-help { display: grid; gap: 10px; margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; line-height: 1.55; }
+.signup-help > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.signup-help button { min-height: 44px; padding: 0 14px; border: 1px solid var(--control-line); border-radius: var(--radius-control); color: var(--ink); font-weight: 650; font-variant-numeric: tabular-nums; }
+.signup-help button:hover:not(:disabled) { background: var(--hover); }
+.signup-help button:disabled { color: var(--muted); cursor: default; }
+.signup-help [role=status] { color: var(--ink); }
+.signup-help [role=status]:empty { display: none; }
+.signup-consent { display: flex; align-items: flex-start; gap: 10px; line-height: 1.5; }
+.login-form .signup-consent { font-weight: 500; margin-bottom: 0; }
+.signup-consent + .field-hint + * { margin-top: 18px; }
+.signup-consent input { flex: none; width: 18px; height: 18px; margin-top: 2px; accent-color: var(--accent); }
 .signup-consent a, .trial-notice a { color: var(--accent); text-decoration: underline; }
 .trial-notice { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 8px 12px; margin-bottom: 14px; font-size: .875rem; background: var(--accent-soft); border-radius: var(--radius-control); }
 .subscription-page { width: min(calc(100% - 32px), 760px); margin: 32px auto; }

@@ -54,5 +54,146 @@
     "source_url": "https://www.trichip.com.br/evento/3-corrida-ativa-2027",
     "confidence": "oficial",
     "verified_on": "2026-12-22"
+  },
+  {
+    "title": "Corrida Ítalo Ribeiro",
+    "sport": "Corrida de rua",
+    "event_date": "2027-01-24",
+    "city": "Santa Maria",
+    "state": "RS",
+    "source_url": "https://www.santamaria.rs.gov.br/esportes/noticias/31565-prefeitura-divulga-calendario-de-corridas-rua-2027-em-santa-maria?utm_content=italo-ribeiro",
+    "confidence": "oficial",
+    "verified_on": "2026-12-24"
+  },
+  {
+    "title": "Circuito Sesc",
+    "sport": "Corrida de rua",
+    "event_date": "2027-02-28",
+    "city": "Santa Maria",
+    "state": "RS",
+    "source_url": "https://www.santamaria.rs.gov.br/esportes/noticias/31565-prefeitura-divulga-calendario-de-corridas-rua-2027-em-santa-maria?utm_content=circuito-sesc",
+    "confidence": "oficial",
+    "verified_on": "2026-12-24"
+  },
+  {
+    "title": "4ª Rústica Ana Skyn",
+    "sport": "Corrida de rua",
+    "event_date": "2027-04-18",
+    "city": "Santa Maria",
+    "state": "RS",
+    "source_url": "https://www.santamaria.rs.gov.br/esportes/noticias/31565-prefeitura-divulga-calendario-de-corridas-rua-2027-em-santa-maria?utm_content=ana-skyn",
+    "confidence": "oficial",
+    "verified_on": "2026-12-24"
+  },
+  {
+    "title": "Maria Corre Sesc",
+    "sport": "Corrida de rua",
+    "event_date": "2027-04-25",
+    "city": "Santa Maria",
+    "state": "RS",
+    "source_url": "https://www.santamaria.rs.gov.br/esportes/noticias/31565-prefeitura-divulga-calendario-de-corridas-rua-2027-em-santa-maria?utm_content=maria-corre",
+    "confidence": "oficial",
+    "verified_on": "2026-12-24"
+  },
+  {
+    "title": "Rústica Santo Brigadeiro",
+    "sport": "Corrida de rua",
+    "event_date": "2027-05-02",
+    "city": "Santa Maria",
+    "state": "RS",
+    "source_url": "https://www.santamaria.rs.gov.br/esportes/noticias/31565-prefeitura-divulga-calendario-de-corridas-rua-2027-em-santa-maria?utm_content=santo-brigadeiro",
+    "confidence": "oficial",
+    "verified_on": "2026-12-24"
+  },
+  {
+    "title": "Rústica de Aniversário de Santa Maria",
+    "sport": "Corrida de rua",
+    "event_date": "2027-05-16",
+    "city": "Santa Maria",
+    "state": "RS",
+    "venue": "Camobi",
+    "source_url": "https://www.santamaria.rs.gov.br/esportes/noticias/31565-prefeitura-divulga-calendario-de-corridas-rua-2027-em-santa-maria?utm_content=aniversario",
+    "confidence": "oficial",
+    "verified_on": "2026-12-24"
+  },
+  {
+    "title": "Nossa Run Pink",
+    "sport": "Corrida de rua",
+    "event_date": "2027-06-20",
+    "city": "Santa Maria",
+    "state": "RS",
+    "source_url": "https://www.santamaria.rs.gov.br/esportes/noticias/31565-prefeitura-divulga-calendario-de-corridas-rua-2027-em-santa-maria?utm_content=nossa-run-pink",
+    "confidence": "oficial",
+    "verified_on": "2026-12-24"
+  },
+  {
+    "title": "2ª Rústica do Colégio Pallotti",
+    "sport": "Corrida de rua",
+    "event_date": "2027-07-18",
+    "city": "Santa Maria",
+    "state": "RS",
+    "source_url": "https://www.santamaria.rs.gov.br/esportes/noticias/31565-prefeitura-divulga-calendario-de-corridas-rua-2027-em-santa-maria?utm_content=pallotti",
+    "confidence": "oficial",
+    "verified_on": "2026-12-24"
+  },
+  {
+    "title": "4ª Corrida do Choque",
+    "sport": "Corrida de rua",
+    "event_date": "2027-08-01",
+    "city": "Santa Maria",
+    "state": "RS",
+    "source_url": "https://www.santamaria.rs.gov.br/esportes/noticias/31565-prefeitura-divulga-calendario-de-corridas-rua-2027-em-santa-maria?utm_content=choque",
+    "confidence": "oficial",
+    "verified_on": "2026-12-24"
+  },
+  {
+    "title": "3ª Corrida do Soldado",
+    "sport": "Corrida de rua",
+    "event_date": "2027-08-22",
+    "city": "Santa Maria",
+    "state": "RS",
+    "source_url": "https://www.santamaria.rs.gov.br/esportes/noticias/31565-prefeitura-divulga-calendario-de-corridas-rua-2027-em-santa-maria?utm_content=soldado",
+    "confidence": "oficial",
+    "verified_on": "2026-12-24"
+  },
+  {
+    "title": "Corrida do SESI",
+    "sport": "Corrida de rua",
+    "event_date": "2027-09-12",
+    "city": "Santa Maria",
+    "state": "RS",
+    "source_url": "https://www.santamaria.rs.gov.br/esportes/noticias/31565-prefeitura-divulga-calendario-de-corridas-rua-2027-em-santa-maria?utm_content=sesi",
+    "confidence": "oficial",
+    "verified_on": "2026-12-24"
+  },
+  {
+    "title": "5ª Maratona Internacional de Santa Maria",
+    "sport": "Corrida de rua",
+    "event_date": "2027-10-23",
+    "city": "Santa Maria",
+    "state": "RS",
+    "source_url": "https://www.santamaria.rs.gov.br/esportes/noticias/31565-prefeitura-divulga-calendario-de-corridas-rua-2027-em-santa-maria?utm_content=maratona",
+    "confidence": "oficial",
+    "verified_on": "2026-12-24"
+  },
+  {
+    "title": "Rústica da Medianeira",
+    "sport": "Corrida de rua",
+    "event_date": "2027-11-06",
+    "city": "Santa Maria",
+    "state": "RS",
+    "source_url": "https://www.santamaria.rs.gov.br/esportes/noticias/31565-prefeitura-divulga-calendario-de-corridas-rua-2027-em-santa-maria?utm_content=medianeira",
+    "confidence": "oficial",
+    "verified_on": "2026-12-24"
+  },
+  {
+    "title": "Rústica Abas Largas",
+    "sport": "Corrida de rua",
+    "event_date": "2027-11-28",
+    "city": "Santa Maria",
+    "state": "RS",
+    "source_url": "https://www.santamaria.rs.gov.br/esportes/noticias/31565-prefeitura-divulga-calendario-de-corridas-rua-2027-em-santa-maria?utm_content=abas-largas",
+    "confidence": "oficial",
+    "verified_on": "2026-12-24"
   }
 ]
