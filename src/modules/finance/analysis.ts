@@ -1,4 +1,4 @@
-import { dateKey, monthStart, shiftDays, weekStart } from "@/modules/calendar/dates";
+import { dateKey, monthStart, shiftDays, shiftMonths, weekStart } from "@/modules/calendar/dates";
 import { cashBalance, day, inRange, movements, paidIndex, ratio, remaining, totals, type Entry, type FinancialData, type Movement, type Range, type Regime } from "@/modules/finance/model";
 
 export const metricsMonth=(date:string)=>date.slice(0,7);
@@ -37,6 +37,19 @@ export function revenueBreakdown(rows:Movement[]){
   const {gross,fees,revenue}=totals(rows);
   const unlinked=totals(rows.filter(row=>!row.entry.event_id)).revenue;
   return {gross,fees,revenue,unlinked};
+}
+
+// Average net revenue of the last 12 closed months. A shorter history counts from its first month with revenue.
+export function monthlyAverage(data:FinancialData, regime:Regime){
+  const current=monthStart(day(data.today)),until=dateKey(shiftDays(current,-1));
+  const from=dateKey(shiftMonths(current,-12));
+  const rows=movements(data.entries,data.payments,regime).filter(row=>row.entry.kind==="receita"&&row.date<=until);
+  const first=rows.reduce((min,row)=>row.date<min?row.date:min,until);
+  if(!rows.length)return null;
+  let months=0;
+  for(let cursor=current;months<12&&dateKey(shiftMonths(cursor,-1)).slice(0,7)>=first.slice(0,7);cursor=shiftMonths(cursor,-1))months++;
+  const revenue=rows.filter(row=>row.date>=from).reduce((sum,row)=>sum+row.value,0);
+  return {value:Math.round(revenue/months),months};
 }
 
 export function professionalMetrics(data:FinancialData,rows:Movement[],range:Range){

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, TrendingUp, Wallet } from "lucide-react";
 import { prettyDate } from "@/modules/calendar/dates";
 import { money } from "@/modules/calendar/model";
-import { dashboardMetrics, groupRows, metricsMonth, revenueBreakdown } from "./analysis";
+import { dashboardMetrics, groupRows, metricsMonth, monthlyAverage, revenueBreakdown } from "./analysis";
 import { inRange, kinds, net, paidIndex, remaining, type Entry, type FinancialData, type Range, type Regime } from "./model";
 
 const series = [
@@ -31,6 +31,7 @@ export function Overview({ data, range, regime, detail, ledger, due }: {
   const recent = data.entries.filter(entry => inRange(entry.competence, range))
     .sort((a, b) => b.competence.localeCompare(a.competence) || b.due.localeCompare(a.due)).slice(0, 5);
   const breakdown = revenueBreakdown(metrics.rows);
+  const average = monthlyAverage(data, regime);
   const stats = [
     { label: "Receitas líquidas", value: metrics.revenue, Icon: ArrowDownLeft, notes: [
       breakdown.fees > 0 && `Bruto ${money(breakdown.gross)} − comissões ${money(breakdown.fees)}`,
@@ -53,9 +54,11 @@ export function Overview({ data, range, regime, detail, ledger, due }: {
 
   return <>
     <section className="fin-overview-stats" aria-label="Indicadores principais">
-      {stats.map(({ label, value, Icon, notes }) => <article className="fin-card fin-stat" key={label}>
+      {stats.map(({ label, value, Icon, notes }, index) => <article className="fin-card fin-stat" key={label}>
         <span><Icon size={16} aria-hidden="true" />{label}</span>
         <strong data-negative={value < 0}>{money(value)}</strong>
+        {index === 0 && average && <p className="fin-stat-average"><span>Média mensal</span><strong>{money(average.value)}</strong>
+          <small>{average.months === 1 ? "último mês fechado" : `últimos ${average.months} meses fechados`}</small></p>}
         {notes?.map(note => note && <small key={note}>{note}</small>)}
       </article>)}
     </section>
