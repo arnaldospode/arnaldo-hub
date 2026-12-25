@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronDown, FileUp, MoreHorizontal, Plus, SlidersHorizontal, X } from "lucide-react";
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronDown, MoreHorizontal, Plus, SlidersHorizontal, X } from "lucide-react";
 import { money } from "@/modules/calendar/model";
 import { prettyDate } from "@/modules/calendar/dates";
 import { deleteEntry, editCalendarAmount } from "./actions";
@@ -12,6 +12,7 @@ import { Bars, CashFlow, Dashboard } from "./dashboard";
 import { AccountForm, EntriesForm, Modal, PaymentForm } from "./forms";
 import { cashBalance, inRange, kinds, movements, net, paidIndex, periodRange, periods, previousRange, remaining, statusLabel, type Account, type Entry, type FinancialData, type Kind, type Period, type Range, type Regime } from "./model";
 import { entryColumns, entryRow, exportReport, type Report } from "./reports";
+import { FottoLogo } from "@/components/fotto-logo";
 import { FottoImport } from "./fotto-import";
 import { FinanceSettings, Goals } from "./settings";
 import { Overview } from "./overview";
@@ -248,7 +249,7 @@ export function Finance({data}:{data:FinancialData}){
         {newMenu&&<div className="fin-popover" onKeyDown={event=>{if(event.key==="Escape"){setNewMenu(false);event.currentTarget.parentElement?.querySelector("button")?.focus();}}}>
           {([{ kind:"receita",label:"Nova receita",Icon:ArrowUpRight },{ kind:"despesa",label:"Nova despesa",Icon:ArrowDownLeft },{ kind:"transferencia",label:"Transferência",Icon:ArrowLeftRight }] as const).map(({kind,label,Icon})=>
             <button type="button" key={kind} onClick={()=>{setNewMenu(false);open({kind:"entry",initialKind:kind});}}><Icon size={16}/>{label}</button>)}
-          <button type="button" onClick={()=>{setNewMenu(false);open({kind:"fotto"});}}><FileUp size={16}/>Importar vendas da Fotto</button>
+          <button type="button" onClick={()=>{setNewMenu(false);open({kind:"fotto"});}}><FottoLogo />Importar vendas da Fotto</button>
         </div>}
       </div>
     </header>

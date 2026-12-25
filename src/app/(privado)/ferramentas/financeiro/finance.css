@@ -141,6 +141,7 @@
   .fin-ledger td:nth-child(4) small { line-height: 1.2; }
 }
 @media (max-width: 600px) {
+  .fin-page-head .fin-popover { inset-inline: 0 auto; }
   .fin-report-table { overflow: visible; }
   .fin-report-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .fin-report-table :is(table,tbody,tr) { display: block; width: 100%; }

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowDownLeft, ArrowUpRight, Bell, Camera, CalendarDays, CircleCheck, Clock3, Download, ChevronLeft, ChevronRight, Plus, Wallet } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Bell, Camera, CalendarDays, CircleCheck, Clock3, ChevronLeft, ChevronRight, Plus, Wallet } from "lucide-react";
 import { calendarUrl, dateKey, monthStart, parseDate, prettyDate, shiftDays, shiftMonths, views, weekStart, type CalendarView } from "./dates";
 import { normalizeEventColor } from "./colors";
 import { localClock, reminderKinds, reminderTime } from "./workflow";
@@ -11,6 +11,7 @@ import { CalendarFilters } from "./calendar-filters";
 import { emptyFilters, matchingEvents, viewRange, withinRange, type DateRange, type Period } from "./filters";
 import { moveEvent } from "./actions";
 import { EventForm } from "./event-form";
+import { FottoLogo } from "@/components/fotto-logo";
 import { FottoEvents } from "./fotto-events";
 import { periodResult, money, statuses, type CalendarEvent } from "./model";
 
@@ -226,7 +227,7 @@ export function Calendar({ selected, view, today, clock, events, loadError, init
     <section className="calendar-page">
       <header className="cal-heading">
         <div><h1>Calendário</h1><p>Organize suas coberturas e acompanhe os resultados do período.</p></div>
-        <div className="cal-heading-actions"><button type="button" className="cal-button" disabled={loadError} onClick={() => setImporting(true)}><Download size={16} /> Trazer da Fotto</button>
+        <div className="cal-heading-actions"><button type="button" className="cal-button" disabled={loadError} onClick={() => setImporting(true)}><FottoLogo /> Trazer da Fotto</button>
           <button type="button" className="primary-button cal-new" disabled={loadError} onClick={() => open(activeDay)}><Plus size={18} /> Novo evento</button></div>
       </header>
 
