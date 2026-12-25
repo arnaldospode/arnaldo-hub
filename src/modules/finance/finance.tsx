@@ -248,7 +248,7 @@ export function Finance({data}:{data:FinancialData}){
         {newMenu&&<div className="fin-popover" onKeyDown={event=>{if(event.key==="Escape"){setNewMenu(false);event.currentTarget.parentElement?.querySelector("button")?.focus();}}}>
           {([{ kind:"receita",label:"Nova receita",Icon:ArrowUpRight },{ kind:"despesa",label:"Nova despesa",Icon:ArrowDownLeft },{ kind:"transferencia",label:"Transferência",Icon:ArrowLeftRight }] as const).map(({kind,label,Icon})=>
             <button type="button" key={kind} onClick={()=>{setNewMenu(false);open({kind:"entry",initialKind:kind});}}><Icon size={16}/>{label}</button>)}
-          <button type="button" onClick={()=>{setNewMenu(false);open({kind:"fotto"});}}><FileUp size={16}/>Importar vendas do Fotto</button>
+          <button type="button" onClick={()=>{setNewMenu(false);open({kind:"fotto"});}}><FileUp size={16}/>Importar vendas da Fotto</button>
         </div>}
       </div>
     </header>
@@ -262,7 +262,7 @@ export function Finance({data}:{data:FinancialData}){
     </section>
     {notice&&<div className="fin-notice" role="status">{notice}</div>}
     {content}
-    {dialog&&<Modal key={dialog.kind} title={dialog.kind==="fotto"?"Importar vendas do Fotto":dialog.kind==="account"?"Conta financeira":dialog.kind==="payment"?"Baixas e histórico":dialog.kind==="delete"?"Excluir lançamento":dialog.kind==="detail"?"Detalhes do lançamento":dialog.duplicate?"Duplicar lançamento":dialog.entry?"Editar lançamento":"Novo lançamento"} close={()=>open(null)}>
+    {dialog&&<Modal key={dialog.kind} title={dialog.kind==="fotto"?"Importar vendas da Fotto":dialog.kind==="account"?"Conta financeira":dialog.kind==="payment"?"Baixas e histórico":dialog.kind==="delete"?"Excluir lançamento":dialog.kind==="detail"?"Detalhes do lançamento":dialog.duplicate?"Duplicar lançamento":dialog.entry?"Editar lançamento":"Novo lançamento"} close={()=>open(null)}>
       {dialog.kind==="fotto"?<FottoImport imported={data.entries.filter(entry=>entry.details.source==="fotto").length} done={done}/>:dialog.kind==="account"?<AccountForm account={dialog.account} today={data.today} done={done}/>:dialog.kind==="delete"?<DeleteEntry entry={dialog.entry} done={done}/>:dialog.kind==="payment"?<PaymentForm entry={dialog.entry} data={data} payments={data.payments.filter(payment=>payment.entry_id===dialog.entry.id)} done={done}/>:dialog.kind==="detail"?<EntryDetail entry={dialog.entry} data={data} open={open}/>:dialog.kind==="entry"?<EntriesForm data={data} entry={dialog.entry} duplicate={dialog.duplicate} initialKind={dialog.initialKind??"receita"} done={done}/>:null}
     </Modal>}
   </div>;

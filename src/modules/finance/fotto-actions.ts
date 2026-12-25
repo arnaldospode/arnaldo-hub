@@ -24,11 +24,11 @@ function refresh() {
 export async function importFotto(raw: unknown): Promise<Result> {
   await requireUser();
   const parsed = batch.safeParse(raw);
-  if (!parsed.success) return { error: "O arquivo tem valores inválidos. Exporte as vendas novamente no Fotto." };
+  if (!parsed.success) return { error: "O arquivo tem valores inválidos. Exporte as vendas novamente na Fotto." };
   const db = await createSupabase();
   const { data, error } = await db.rpc("fotto_import", parsed.data);
   if (error) {
-    console.error("Falha ao importar vendas do Fotto:", error.code);
+    console.error("Falha ao importar vendas da Fotto:", error.code);
     return { error: "A importação parou antes do fim. Envie o mesmo arquivo de novo para continuar, sem risco de duplicar." };
   }
   refresh();

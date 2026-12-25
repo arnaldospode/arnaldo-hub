@@ -4,9 +4,8 @@ import Link from "next/link";
 import { Check, ChevronDown } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { ArtWall } from "@/modules/landing/art-wall";
-import { Coverage } from "@/modules/landing/coverage";
 import { Simulator } from "@/modules/landing/simulator";
-import { landingTools } from "@/modules/landing/tools";
+import { Tour } from "@/modules/landing/tour";
 import "@fontsource/barlow-condensed/latin-700.css";
 import styles from "./landing.module.css";
 import { commercialSignup } from "@/modules/billing/config";
@@ -19,13 +18,20 @@ export const metadata: Metadata = {
   description,
   alternates: { canonical: "/" },
   robots: { index: true, follow: true },
-  openGraph: { title, description, type: "website", url: "/", locale: "pt_BR", images: ["/landing/camera.webp"] },
-  twitter: { card: "summary_large_image", title, description, images: ["/landing/camera.webp"] },
+  openGraph: { title, description, type: "website", url: "/", locale: "pt_BR", images: ["/landing/telas/capa.jpg"] },
+  twitter: { card: "summary_large_image", title, description, images: ["/landing/telas/capa.jpg"] },
 };
+
+const gallery = [
+  { file: "calendario", title: "Calendário", text: "Mês, semana ou lista, com checklist, lembretes e os links da galeria.", alt: "Calendário de dezembro com as coberturas, os próximos eventos e os lembretes" },
+  { file: "equipe", title: "Gestão de Equipe", text: "Veja a semana por evento ou por pessoa, com horário, posição e confirmação.", alt: "Escala da semana com as pessoas confirmadas em cada evento" },
+  { file: "financeiro", title: "Financeiro", text: "Importe as vendas da Fotto, acompanhe contas e metas e gere relatórios.", alt: "Financeiro com receitas, despesas e lucro do mês" },
+  { file: "radar", title: "Radar de Eventos", text: "Filtre por modalidade, cidade, data e raio. Salve favoritos e pesquisas.", alt: "Radar com seis eventos próximos e a distância de cada um" },
+];
 
 const extras = [
   "Relatórios em PDF, Excel e CSV",
-  "Importação das vendas do Fotto",
+  "Importação das vendas da Fotto",
   "Uso no celular, no tablet e no computador",
   "Tema claro e escuro",
   "Seus registros visíveis só na sua conta",
@@ -65,29 +71,18 @@ export default function Home() {
       </header>
 
       <main id="conteudo" tabIndex={-1}>
-        <section className={styles.hero} aria-labelledby="titulo">
-          <div className={styles.photo} aria-hidden="true">
-            <Image src="/landing/camera.webp" alt="" fill sizes="(max-width: 860px) 160vw, 90vw" unoptimized preload />
-            <div className={styles.focus}><i /><i /><i /><i /></div>
-          </div>
-          <div className={styles.wrap}>
-            <h1 id="titulo"><span>Você captura grandes momentos.</span> <span>Nós simplificamos<br />o resto.</span></h1>
-            <p className={styles.lead}>Feito de fotógrafo para fotógrafo. Encontre eventos, organize suas coberturas, divulgue as fotos e veja quanto sobrou em cada uma.</p>
-            <div className={styles.actions}>
-              <Link className={styles.button} href={signup ? "/login/cadastro" : "/login"}>{signup ? "Criar conta grátis" : "Entrar no Hub"}</Link>
-              {signup && <p>7 dias com tudo liberado, sem cartão</p>}
-            </div>
-            <ul className={styles.dock}>{landingTools.map(({ id, name, icon: Icon }) => <li key={id}><a href={"#" + id}><Icon size={20} aria-hidden="true" />{name}</a></li>)}</ul>
-          </div>
-        </section>
+        <Tour signup={Boolean(signup)} />
 
         <section className={styles.story} id="plataforma" aria-labelledby="rotina">
           <div className={styles.wrap}>
             <div className={styles.intro}>
               <h2 id="rotina"><span>O jogo acaba.</span> <span>O trabalho continua.</span></h2>
-              <p>Oito ferramentas acompanham a mesma cobertura, da descoberta do evento até a decisão de voltar. Os dados são de demonstração.</p>
+              <p>Estas são telas reais do Hub, com dados de demonstração.</p>
             </div>
-            <Coverage />
+            {gallery.map(({ file, title: name, text, alt }) => <div className={styles.row} key={file}>
+              <div><h3>{name}</h3><p>{text}</p></div>
+              <Image src={`/landing/telas/${file}-dc.webp`} alt={alt} width={2240} height={1400} unoptimized />
+            </div>)}
           </div>
         </section>
 
@@ -140,7 +135,7 @@ export default function Home() {
         </section>
 
         <section className={styles.closing} aria-labelledby="final">
-          <Image src="/landing/camera.webp" alt="" fill sizes="100vw" unoptimized />
+          <Image src="/landing/telas/fundo.webp" alt="" fill sizes="100vw" unoptimized />
           <div className={styles.wrap}>
             <h2 id="final">Prepare sua próxima cobertura</h2>
             <Link className={styles.button} href={signup ? "/login/cadastro" : "/login"}>{signup ? "Criar conta grátis" : "Entrar no Hub"}</Link>

@@ -1,0 +1,51 @@
+/* The stage stays under the 64px header while the page scrolls through the scenes. */
+.tour { position: relative; height: 1300vh; margin-top: -64px; }
+.stage { position: sticky; top: 0; height: 100vh; height: 100svh; min-height: 520px; overflow: hidden; background: var(--night); color: #fff; }
+.night, .tint, .veil { position: absolute; inset: 0; pointer-events: none; }
+.night { will-change: transform; }
+.night img { object-fit: cover; object-position: 80% 50%; }
+.tint { opacity: 0; }
+.blue { background: radial-gradient(90% 90% at 72% 40%, #3b7bff, #2563eb 45%, #1746c4); }
+.ice { background: radial-gradient(90% 90% at 72% 35%, #fff, #eaf1ff 50%, #cfdefc); }
+.veil { z-index: 2; background: radial-gradient(70% 95% at 0 100%, #050b18e0, #050b1800); transition: opacity .3s; }
+.plain .veil { opacity: 0; }
+
+.world { position: absolute; inset: 0; z-index: 1; perspective: 1700px; perspective-origin: 62% 45%; }
+.screen { position: absolute; left: 50%; top: 50%; display: none; transform-style: preserve-3d; will-change: transform; }
+.base, .layer { position: absolute; background-repeat: no-repeat; will-change: transform, opacity; }
+.base { inset: 0; background-size: 100% 100%; border-radius: 18px; box-shadow: 0 0 0 7px #0d1730, 0 0 0 8px #3a4c78, 0 60px 120px #020614a6; }
+.phone .base { border-radius: 34px; box-shadow: 0 0 0 8px #0b1224, 0 0 0 9.5px #4a5f92, 0 40px 70px #020614a6; }
+.layer i { position: absolute; inset: 0; border-radius: inherit; opacity: 0; box-shadow: 0 26px 50px #04102e59, 0 0 0 1px #2563eb40; }
+.athlete { position: absolute; z-index: 2; left: 0; top: 0; max-width: none; visibility: hidden; will-change: transform; pointer-events: none; }
+.wall { position: absolute; left: 50%; top: 50%; display: none; grid-template-columns: repeat(3, 330px); gap: 22px; transform-style: preserve-3d; }
+.wall.phone { grid-template-columns: repeat(3, 136px); gap: 14px; }
+.wall img { display: block; width: 100%; height: auto; border-radius: 10px; box-shadow: 0 24px 40px #02061499; }
+
+.dock { position: absolute; z-index: 6; top: 64px; left: 0; right: 0; display: flex; justify-content: center; gap: clamp(0px, 1vw, 14px); padding-inline: 10px; background: #050b18eb; }
+.dock button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 10px; border: 0; border-bottom: 3px solid transparent; background: none; color: #a9b8d2; font: inherit; font-size: .88rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.dock button:hover { color: #fff; }
+.dock button:focus-visible { outline: 3px solid #60a5fa; outline-offset: -3px; }
+.dock button[aria-current="true"] { color: #fff; border-color: #60a5fa; }
+
+.stage .caption { position: absolute; z-index: 4; left: max(calc(50vw - 640px), clamp(18px, 5vw, 72px)); bottom: 8vh; width: min(440px, 38vw); opacity: 0; pointer-events: none; }
+.stage .first { opacity: 1; }
+.caption h1 { font-size: clamp(3.1rem, min(5.6vw, 11svh), 5.8rem); line-height: .9; }
+.stage .caption h2 { font-size: clamp(2.7rem, 5.2vw, 4.9rem); }
+.caption p { margin-top: 16px; font-size: 1.06rem; line-height: 1.55; color: #dce6f8; }
+.caption small { display: block; margin-top: 12px; font-size: .92rem; color: #dce6f8; }
+.button { display: inline-flex; align-items: center; justify-content: center; min-height: 54px; margin-top: 24px; padding-inline: 24px; border-radius: 8px; background: var(--blue); color: #fff; font-weight: 700; }
+.button:hover { background: var(--blue-deep); }
+.light .caption { color: var(--ink); }
+.light .caption p { color: #3d4c63; }
+.bar { position: absolute; z-index: 6; left: 0; bottom: 0; width: 100%; height: 4px; background: var(--blue); transform: scaleX(0); transform-origin: 0 0; }
+
+@media (max-width: 1020px) { .dock { justify-content: space-between; } .dock button { flex: 1; padding: 0; } .dock span { display: none; } }
+@media (max-aspect-ratio: 1/1) {
+  .world { perspective: 1100px; perspective-origin: 50% 36%; }
+  .veil { background: linear-gradient(0deg, #050b18 6%, #050b18d9 28%, #050b1800 50%); }
+  .stage .caption { left: 20px; right: 20px; bottom: 4.5vh; width: auto; }
+  .caption h1 { font-size: clamp(2.7rem, min(13vw, 7.2svh), 6rem); }
+  .stage .caption h2 { font-size: clamp(2.3rem, min(11vw, 6svh), 4.6rem); }
+  .caption p { margin-top: 10px; font-size: 1rem; }
+  .button { width: 100%; margin-top: 18px; }
+}

@@ -226,7 +226,7 @@ export function Calendar({ selected, view, today, clock, events, loadError, init
     <section className="calendar-page">
       <header className="cal-heading">
         <div><h1>Calendário</h1><p>Organize suas coberturas e acompanhe os resultados do período.</p></div>
-        <div className="cal-heading-actions"><button type="button" className="cal-button" disabled={loadError} onClick={() => setImporting(true)}><Download size={16} /> Trazer do Fotto</button>
+        <div className="cal-heading-actions"><button type="button" className="cal-button" disabled={loadError} onClick={() => setImporting(true)}><Download size={16} /> Trazer da Fotto</button>
           <button type="button" className="primary-button cal-new" disabled={loadError} onClick={() => open(activeDay)}><Plus size={18} /> Novo evento</button></div>
       </header>
 

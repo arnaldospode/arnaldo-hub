@@ -17,7 +17,7 @@ const line = (id, fields = {}) => {
   return [id, f.status, '"Fulana; de Tal"', "fulana@example.com", f.ids, f.name, f.day, f.net, f.photos, f.gross, f.others].join(";");
 };
 
-test("lê o CSV do Fotto sem levar dados de compradores", () => {
+test("lê o CSV da Fotto sem levar dados de compradores", () => {
   const result = readFotto("\ufeff" + [header, line("BR1001"), line("BR1002", { ids: "20,10", others: "R$ 100,00" }), line("BR1003", { day: "" }), line("BR1001")].join("\r\n") + "\r\n");
   assert.equal(result.skipped, 1);
   assert.equal(result.orders.length, 2);

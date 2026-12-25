@@ -43,12 +43,12 @@ export function FottoEvents({ onClose, onDone }: { onClose: () => void; onDone: 
   }
 
   return <dialog className="cal-dialog cal-fotto" ref={dialog} aria-labelledby="cal-fotto-title" onCancel={event => { event.preventDefault(); onClose(); }}>
-    <div className="cal-form-header"><h2 id="cal-fotto-title">Trazer eventos do Fotto</h2>
+    <div className="cal-form-header"><h2 id="cal-fotto-title">Trazer eventos da Fotto</h2>
       <button type="button" className="icon-button" aria-label="Fechar" onClick={onClose}><X size={18} /></button></div>
     <fieldset className="cal-form cal-form-body" disabled={busy}>
       {error && <p className="form-error" role="alert">{error}</p>}
       {!rows && !error && <p role="status">Procurando eventos nas vendas importadas…</p>}
-      {rows?.length === 0 && <p>Todas as vendas importadas já têm evento. Para trazer novas, importe o relatório do Fotto no Financeiro.</p>}
+      {rows?.length === 0 && <p>Todas as vendas importadas já têm evento. Para trazer novas, importe o relatório da Fotto no Financeiro.</p>}
       {rows && rows.length > 0 && <>
         <p className="cal-help">A data é a da primeira venda e pode variar um dia. Ajuste o que precisar. Buscas facial e por número da mesma prova viram um evento só, e as vendas ficam ligadas a ele sem contar duas vezes.</p>
         <label className="cal-fotto-all"><input type="checkbox" checked={selected.length === rows.length} onChange={event => setRows(rows.map(row => ({ ...row, selected: event.target.checked })))} /> Selecionar todos ({rows.length})</label>
@@ -60,11 +60,11 @@ export function FottoEvents({ onClose, onDone }: { onClose: () => void; onDone: 
         </li>)}</ul>
       </>}
       {info.created > 0 && <div className="cal-close-actions">{confirmUndo
-        ? <><span>Remover os {info.created} eventos criados do Fotto, com o que você preencheu neles? As vendas continuam no Financeiro.</span> <button type="button" className="cal-button" onClick={() => setConfirmUndo(false)}>Voltar</button> <button type="button" className="cal-button cal-danger" onClick={() => void run(undoFottoEvents, total => `${total} eventos removidos.`)}>Confirmar</button></>
+        ? <><span>Remover os {info.created} eventos criados da Fotto, com o que você preencheu neles? As vendas continuam no Financeiro.</span> <button type="button" className="cal-button" onClick={() => setConfirmUndo(false)}>Voltar</button> <button type="button" className="cal-button cal-danger" onClick={() => void run(undoFottoEvents, total => `${total} eventos removidos.`)}>Confirmar</button></>
         : <button type="button" className="cal-button" onClick={() => setConfirmUndo(true)}>Desfazer eventos trazidos</button>}</div>}
     </fieldset>
     {rows && rows.length > 0 && <div className="cal-form-footer"><button type="button" className="primary-button cal-save" disabled={busy || !selected.length || selected.some(row => !row.title.trim() || !row.date)}
-      onClick={() => void run(() => createFottoEvents(selected.map(({ keys, title, date, sport }) => ({ keys, title, date, sport }))), total => `${total} eventos trazidos do Fotto.`)}>
+      onClick={() => void run(() => createFottoEvents(selected.map(({ keys, title, date, sport }) => ({ keys, title, date, sport }))), total => `${total} eventos trazidos da Fotto.`)}>
       {busy ? "Criando…" : `Criar ${selected.length} ${selected.length === 1 ? "evento" : "eventos"}`}</button></div>}
   </dialog>;
 }

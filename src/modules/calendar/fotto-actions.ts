@@ -23,7 +23,7 @@ export async function listFottoEvents(): Promise<{ proposals: FottoProposal[]; c
     db.rpc("fotto_unlinked"),
     db.from("calendar_events").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("origin", "fotto"),
   ]);
-  if (groups.error || created.error) return { error: "Não foi possível consultar as vendas do Fotto." };
+  if (groups.error || created.error) return { error: "Não foi possível consultar as vendas da Fotto." };
   return { proposals: proposeEvents(groups.data as FottoGroup[]), created: created.count ?? 0, today: calendarToday() };
 }
 

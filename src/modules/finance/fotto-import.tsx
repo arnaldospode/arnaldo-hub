@@ -22,7 +22,7 @@ export function FottoImport({ imported, done }: { imported: number; done: (messa
     if (selected.size > 30_000_000) return setError("Este arquivo é grande demais. Exporte um período menor.");
     try {
       const result = readFotto(await selected.text());
-      if (!result) return setError("Este arquivo não parece ser o relatório de vendas do Fotto. Exporte em CSV no painel do fotógrafo.");
+      if (!result) return setError("Este arquivo não parece ser o relatório de vendas da Fotto. Exporte em CSV no painel do fotógrafo.");
       if (!result.orders.length) return setError("Nenhuma venda encontrada no arquivo.");
       setFile(result);
     } catch { setError("Não foi possível ler o arquivo."); }
@@ -39,7 +39,7 @@ export function FottoImport({ imported, done }: { imported: number; done: (messa
         const result = await importFotto({ received, orders: orders.slice(start, start + batchSize) });
         if ("error" in result) return setError(result.error);
       }
-      done("Vendas do Fotto importadas.");
+      done("Vendas da Fotto importadas.");
     } catch { setError("A conexão falhou. Envie o mesmo arquivo de novo para continuar, sem risco de duplicar."); }
     finally { setProgress(null); }
   }
@@ -50,13 +50,13 @@ export function FottoImport({ imported, done }: { imported: number; done: (messa
     try {
       const result = await undoFotto();
       if ("error" in result) setError(result.error);
-      else done("Importação do Fotto desfeita.");
+      else done("Importação da Fotto desfeita.");
     } catch { setError("Não foi possível desfazer a importação."); }
     finally { setProgress(null); }
   }
 
   return <div className="fin-form"><fieldset disabled={busy}>
-    <p className="fin-note">No painel do Fotto, abra as vendas, escolha o período e exporte em CSV. Nome, e-mail, telefone e documento dos compradores não saem do seu aparelho.</p>
+    <p className="fin-note">No painel da Fotto, abra as vendas, escolha o período e exporte em CSV. Nome, e-mail, telefone e documento dos compradores não saem do seu aparelho.</p>
     <label>Relatório de vendas (CSV)<input type="file" accept=".csv,text/csv" onChange={event => void choose(event.target.files?.[0])} /></label>
     {summary && <>
       <dl className="fin-summary">
@@ -75,7 +75,7 @@ export function FottoImport({ imported, done }: { imported: number; done: (messa
     </>}
     {error && <p className="form-error" role="alert">{error}</p>}
     {imported > 0 && !summary && <div className="fin-actions">{confirmUndo
-      ? <><span>Remover {imported} lançamentos importados do Fotto?</span><button type="button" className="cal-button" onClick={() => setConfirmUndo(false)}>Voltar</button><button type="button" className="cal-button" onClick={() => void undo()}>Confirmar</button></>
+      ? <><span>Remover {imported} lançamentos importados da Fotto?</span><button type="button" className="cal-button" onClick={() => setConfirmUndo(false)}>Voltar</button><button type="button" className="cal-button" onClick={() => void undo()}>Confirmar</button></>
       : <button type="button" className="cal-button" onClick={() => setConfirmUndo(true)}>Desfazer importação</button>}</div>}
   </fieldset></div>;
 }
